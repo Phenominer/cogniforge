@@ -1,0 +1,994 @@
+[
+  {
+    "module": 1,
+    "title": "Organization, identity and authorization",
+    "features": [
+      {
+        "id": "001",
+        "name": "Multi-tenancy",
+        "purpose": "Isolate organizations, configurations, data, credentials and execution environments.",
+        "status": "partial",
+        "scope": "Organization-keyed membership and record decision scope; no database isolation or independent runtime infrastructure."
+      },
+      {
+        "id": "002",
+        "name": "Identity federation",
+        "purpose": "Authenticate users through OAuth, OIDC, SAML and organizational identity providers.",
+        "status": "planned",
+        "scope": "OIDC/OAuth and SAML are not implemented; use real organizational IdP integration later."
+      },
+      {
+        "id": "003",
+        "name": "RBAC",
+        "purpose": "Define roles and role-specific permissions.",
+        "status": "partial",
+        "scope": "Admin-assigned organization roles and per-action allow rules with immutable admin assignment in demo; no authenticated admin UI."
+      },
+      {
+        "id": "004",
+        "name": "ABAC and ReBAC",
+        "purpose": "Determine access using attributes and relationships such as department, location or project assignment.",
+        "status": "partial",
+        "scope": "Same-department and owner-only conditions; no relationship graph or arbitrary rule language."
+      },
+      {
+        "id": "005",
+        "name": "Granular data authorization",
+        "purpose": "Enforce table-level, row-level, column-level and document-level permissions.",
+        "status": "partial",
+        "scope": "Collection, record and field projections on synthetic records; arbitrary DB/document access and gateway integration not implemented."
+      },
+      {
+        "id": "006",
+        "name": "Dynamic data masking",
+        "purpose": "Hide or partially redact sensitive values according to policy.",
+        "status": "partial",
+        "scope": "Fixed replacement marker for allowed masked fields, omission of non-allowed fields; no partial reveal."
+      },
+      {
+        "id": "007",
+        "name": "Policy engine",
+        "purpose": "Compile declarative authorization rules into executable runtime decisions.",
+        "status": "partial",
+        "scope": "Typed declarative rules with deny-first and default deny; no persisted policy versioning or external enforcement."
+      },
+      {
+        "id": "008",
+        "name": "Permission simulation",
+        "purpose": "Test what a particular user, role or service can access before deployment.",
+        "status": "partial",
+        "scope": "JSON decision metadata without field values; no identity impersonation, policy diff or production simulator."
+      }
+    ]
+  },
+  {
+    "module": 2,
+    "title": "Data connectivity and discovery",
+    "features": [
+      {
+        "id": "009",
+        "name": "Database connectors",
+        "purpose": "Connect PostgreSQL, MySQL, MongoDB and other supported databases.",
+        "status": "partial",
+        "scope": "Explicit local SQLite metadata connector; no remote database adapters."
+      },
+      {
+        "id": "010",
+        "name": "Document connectors",
+        "purpose": "Connect PDFs, spreadsheets, text documents and organizational document repositories.",
+        "status": "partial",
+        "scope": "UTF-8 TXT/MD metadata discovery and ingestion; CSV metadata only; no PDF/OCR."
+      },
+      {
+        "id": "011",
+        "name": "API and object storage connectors",
+        "purpose": "Discover data from REST APIs, cloud buckets and internal services.",
+        "status": "planned",
+        "scope": "Not implemented in this standalone prototype."
+      },
+      {
+        "id": "012",
+        "name": "Schema introspection",
+        "purpose": "Extract tables, columns, constraints, types, keys and relationships.",
+        "status": "partial",
+        "scope": "SQLite table/column/type/primary-key introspection; full constraints and relationships absent."
+      },
+      {
+        "id": "013",
+        "name": "Data catalog",
+        "purpose": "Maintain a searchable inventory of available organizational resources.",
+        "status": "partial",
+        "scope": "Locally persisted named schema and file metadata; no full search UI."
+      },
+      {
+        "id": "014",
+        "name": "Semantic layer",
+        "purpose": "Define business meaning, synonyms, metrics, entities and relationships.",
+        "status": "planned",
+        "scope": "Not implemented in this standalone prototype."
+      },
+      {
+        "id": "015",
+        "name": "Sensitivity classification",
+        "purpose": "Label resources as public, internal, confidential or restricted using metadata and authorized inspection.",
+        "status": "planned",
+        "scope": "Not implemented in this standalone prototype."
+      },
+      {
+        "id": "016",
+        "name": "Schema drift detection",
+        "purpose": "Detect renamed columns, changed types, deleted tables and broken integrations.",
+        "status": "partial",
+        "scope": "SQLite and CSV schema revisions and comparisons; no continuous alert."
+      }
+    ]
+  },
+  {
+    "module": 3,
+    "title": "Data loading, preprocessing and ingestion",
+    "features": [
+      {
+        "id": "017",
+        "name": "ETL/ELT pipelines",
+        "purpose": "Extract, transform and load data using configurable processing stages.",
+        "status": "planned",
+        "scope": "Not implemented in this standalone prototype."
+      },
+      {
+        "id": "018",
+        "name": "Document parsing and OCR",
+        "purpose": "Extract text, tables and structural information from supported document formats.",
+        "status": "planned",
+        "scope": "Not implemented in this standalone prototype."
+      },
+      {
+        "id": "019",
+        "name": "Data normalization",
+        "purpose": "Standardize encodings, dates, units, Unicode and inconsistent formats.",
+        "status": "partial",
+        "scope": "Unicode NFKC and whitespace normalization only."
+      },
+      {
+        "id": "020",
+        "name": "Cleaning and deduplication",
+        "purpose": "Remove unnecessary duplicates, malformed content and low-quality records.",
+        "status": "partial",
+        "scope": "Normalized content and repeated chunks deduplicated."
+      },
+      {
+        "id": "021",
+        "name": "Data validation",
+        "purpose": "Validate types, required fields, completeness and business constraints.",
+        "status": "partial",
+        "scope": "Bounded UTF-8 input and CSV width/unique header validation."
+      },
+      {
+        "id": "022",
+        "name": "Intelligent chunking",
+        "purpose": "Divide documents using fixed-length, recursive, semantic or structure-aware strategies.",
+        "status": "partial",
+        "scope": "Fixed word chunks with overlap; no structure-aware/semantic strategy."
+      },
+      {
+        "id": "023",
+        "name": "Metadata and lineage preservation",
+        "purpose": "Attach source references, timestamps, permissions, versions and ownership to each chunk.",
+        "status": "partial",
+        "scope": "Source/version/digest/chunk lineage, completed history; no full ownership lineage."
+      },
+      {
+        "id": "024",
+        "name": "Incremental synchronization",
+        "purpose": "Detect updates and deletions using schedules or change data capture, retry failures and update downstream indexes.",
+        "status": "partial",
+        "scope": "Manual change detection and refresh; no scheduled sync/CDC."
+      }
+    ]
+  },
+  {
+    "module": 4,
+    "title": "Embeddings and vector engineering",
+    "features": [
+      {
+        "id": "025",
+        "name": "Embedding model registry",
+        "purpose": "Register embedding models, supported dimensions, languages and input limits.",
+        "status": "simulated",
+        "scope": "Single fixed hash64-v1 feature representation; not learned embeddings."
+      },
+      {
+        "id": "026",
+        "name": "Embedding benchmarking",
+        "purpose": "Compare models using retrieval accuracy, latency, storage and cost.",
+        "status": "planned",
+        "scope": "Not implemented in this standalone prototype."
+      },
+      {
+        "id": "027",
+        "name": "Batch embedding generation",
+        "purpose": "Process large datasets efficiently through controlled parallel jobs.",
+        "status": "partial",
+        "scope": "Sequential deterministic feature-vector generation on ingestion; no job parallelism."
+      },
+      {
+        "id": "028",
+        "name": "Vector store abstraction",
+        "purpose": "Support pgvector, Qdrant, Milvus and other vector storage engines through adapters.",
+        "status": "planned",
+        "scope": "Not implemented in this standalone prototype."
+      },
+      {
+        "id": "029",
+        "name": "Similarity configuration",
+        "purpose": "Configure cosine similarity, dot product and Euclidean distance where appropriate.",
+        "status": "partial",
+        "scope": "Fixed hybrid lexical and cosine score with explanation; no configurable distance."
+      },
+      {
+        "id": "030",
+        "name": "Index configuration",
+        "purpose": "Manage HNSW, IVF and other supported approximate nearest-neighbor indexes.",
+        "status": "planned",
+        "scope": "Not implemented in this standalone prototype."
+      },
+      {
+        "id": "031",
+        "name": "Embedding versioning",
+        "purpose": "Track which model and preprocessing configuration generated each vector.",
+        "status": "partial",
+        "scope": "Vector version tag recorded per chunk."
+      },
+      {
+        "id": "032",
+        "name": "Vector lifecycle management",
+        "purpose": "Handle re-embedding, index migration, deletion, dimensional compatibility and storage optimization.",
+        "status": "partial",
+        "scope": "Replacement reindexes new content and clears grants; no migrations."
+      }
+    ]
+  },
+  {
+    "module": 5,
+    "title": "Retrieval and knowledge engineering",
+    "features": [
+      {
+        "id": "033",
+        "name": "Retrieval strategy engine",
+        "purpose": "Support dense, sparse, keyword and hybrid retrieval.",
+        "status": "partial",
+        "scope": "Lexical overlap plus hashed-vector cosine; no trained dense retrieval."
+      },
+      {
+        "id": "034",
+        "name": "Query understanding",
+        "purpose": "Identify intent, entities, time ranges and relevant data sources.",
+        "status": "planned",
+        "scope": "Not implemented in this standalone prototype."
+      },
+      {
+        "id": "035",
+        "name": "Query rewriting",
+        "purpose": "Reformulate ambiguous queries into more useful search queries.",
+        "status": "planned",
+        "scope": "Not implemented in this standalone prototype."
+      },
+      {
+        "id": "036",
+        "name": "Query decomposition",
+        "purpose": "Break complex questions into smaller retrieval operations.",
+        "status": "planned",
+        "scope": "Not implemented in this standalone prototype."
+      },
+      {
+        "id": "037",
+        "name": "Reranking",
+        "purpose": "Reorder retrieved candidates using a relevance model.",
+        "status": "planned",
+        "scope": "Not implemented in this standalone prototype."
+      },
+      {
+        "id": "038",
+        "name": "Permission-aware retrieval",
+        "purpose": "Apply authorization before unauthorized content reaches the model.",
+        "status": "partial",
+        "scope": "Explicit local source grants checked before loading/scoring; independent of actual Module 1."
+      },
+      {
+        "id": "039",
+        "name": "Governed Text-to-SQL",
+        "purpose": "Generate, validate and execute permitted database queries using schema context.",
+        "status": "planned",
+        "scope": "Not implemented in this standalone prototype."
+      },
+      {
+        "id": "040",
+        "name": "Advanced RAG orchestration",
+        "purpose": "Support multi-stage retrieval, hierarchical retrieval, graph-based retrieval and corrective retrieval.",
+        "status": "planned",
+        "scope": "Not implemented in this standalone prototype."
+      }
+    ]
+  },
+  {
+    "module": 6,
+    "title": "Tokenization and context engineering",
+    "features": [
+      {
+        "id": "041",
+        "name": "Tokenizer registry",
+        "purpose": "Associate each model with compatible token-counting logic.",
+        "status": "planned",
+        "scope": "Not implemented in this standalone prototype."
+      },
+      {
+        "id": "042",
+        "name": "Pre-inference token counting",
+        "purpose": "Estimate input, system, tool, memory and retrieval token usage before execution.",
+        "status": "simulated",
+        "scope": "Character-based input/output estimates; not model tokenizer."
+      },
+      {
+        "id": "043",
+        "name": "Context window management",
+        "purpose": "Prevent context overflow based on supported model limits.",
+        "status": "partial",
+        "scope": "Persisted per-key context limit with preflight rejection."
+      },
+      {
+        "id": "044",
+        "name": "Dynamic token allocation",
+        "purpose": "Allocate context budgets among instructions, evidence, conversation and output.",
+        "status": "partial",
+        "scope": "Reserve output and greedily pack retrieved chunks."
+      },
+      {
+        "id": "045",
+        "name": "Context compression",
+        "purpose": "Remove redundancy or summarize low-priority context while preserving essential evidence.",
+        "status": "planned",
+        "scope": "Not implemented in this standalone prototype."
+      },
+      {
+        "id": "046",
+        "name": "Context selection and ordering",
+        "purpose": "Rank information by relevance, authority, freshness and task importance.",
+        "status": "partial",
+        "scope": "Ranked chunk selection within estimated context budget."
+      },
+      {
+        "id": "047",
+        "name": "Conversation and memory management",
+        "purpose": "Manage short-term history, long-term memory, expiration and access permissions.",
+        "status": "planned",
+        "scope": "Not implemented in this standalone prototype."
+      },
+      {
+        "id": "048",
+        "name": "Context inspection",
+        "purpose": "Show the exact authorized context assembled for a model request, subject to redaction policies.",
+        "status": "partial",
+        "scope": "Selected source/chunk references and accounting; no raw context dump."
+      }
+    ]
+  },
+  {
+    "module": 7,
+    "title": "Prompt engineering",
+    "features": [
+      {
+        "id": "049",
+        "name": "Prompt registry",
+        "purpose": "Centralize reusable system, task and agent prompts.",
+        "status": "partial",
+        "scope": "Scoped in-memory prompt revision registry; no persisted owner or deployment metadata."
+      },
+      {
+        "id": "050",
+        "name": "Dynamic templates",
+        "purpose": "Inject approved variables, user roles, retrieved evidence and task context.",
+        "status": "working",
+        "scope": "Safe identifier-only template substitution for explicit variables in local fixture logic."
+      },
+      {
+        "id": "051",
+        "name": "Prompt version control",
+        "purpose": "Maintain version history, change comparisons and rollback capabilities.",
+        "status": "partial",
+        "scope": "In-memory revision history and rollback; no persistent change comparisons."
+      },
+      {
+        "id": "052",
+        "name": "Prompt composition",
+        "purpose": "Assemble instructions, examples, tools and contextual information systematically.",
+        "status": "partial",
+        "scope": "Ordered registry prompt composition with approved variables; no tools or example contracts."
+      },
+      {
+        "id": "053",
+        "name": "Prompt playground",
+        "purpose": "Test prompts against different models, configurations and authorized datasets.",
+        "status": "simulated",
+        "scope": "Deterministic digest-based fixture output; no real playground inference."
+      },
+      {
+        "id": "054",
+        "name": "Prompt optimization",
+        "purpose": "Generate candidate improvements and evaluate them against benchmark tasks.",
+        "status": "partial",
+        "scope": "Whitespace-only improvement candidate; no quality optimization."
+      },
+      {
+        "id": "055",
+        "name": "Structured output contracts",
+        "purpose": "Define expected JSON schemas, field types and validation requirements.",
+        "status": "partial",
+        "scope": "Limited JSON schema validation subset; unsupported keywords rejected."
+      },
+      {
+        "id": "056",
+        "name": "Prompt experimentation",
+        "purpose": "Run A/B tests, regression tests and controlled prompt deployments.",
+        "status": "simulated",
+        "scope": "Evaluate prompt variants using deterministic fixture digests; no real A/B deployment."
+      }
+    ]
+  },
+  {
+    "module": 8,
+    "title": "Model gateway and inference engineering",
+    "features": [
+      {
+        "id": "057",
+        "name": "Model provider adapters",
+        "purpose": "Connect commercial APIs, local servers and remote inference endpoints.",
+        "status": "simulated",
+        "scope": "Local deterministic adapters only; no provider requests."
+      },
+      {
+        "id": "058",
+        "name": "Model capability registry",
+        "purpose": "Record context limits, modalities, tool support, pricing and output constraints.",
+        "status": "partial",
+        "scope": "In-memory simulator ID registry and simple metadata; no real capability discovery."
+      },
+      {
+        "id": "059",
+        "name": "Inference configuration",
+        "purpose": "Manage temperature, top-p, top-k, output limits and supported decoding settings.",
+        "status": "partial",
+        "scope": "Stores simulator configuration metadata; no real decoding parameters applied."
+      },
+      {
+        "id": "060",
+        "name": "Intelligent model routing",
+        "purpose": "Select models according to task complexity, authorization, cost, latency and quality.",
+        "status": "simulated",
+        "scope": "Select first available approved synthetic adapter; no real cost/latency/quality routing."
+      },
+      {
+        "id": "061",
+        "name": "Load balancing and fallback",
+        "purpose": "Distribute requests across approved deployments and recover from provider failures.",
+        "status": "simulated",
+        "scope": "Deterministic fixture fallback from unavailable adapter to alternate; no real balancing."
+      },
+      {
+        "id": "062",
+        "name": "Request lifecycle management",
+        "purpose": "Handle streaming, cancellation, timeouts and retry policies.",
+        "status": "partial",
+        "scope": "Fixture active/inactive model state and local gateway bounded requests; no streaming, cancellation or retries."
+      },
+      {
+        "id": "063",
+        "name": "Model benchmarking",
+        "purpose": "Compare model quality, throughput, latency and cost for specific workloads.",
+        "status": "simulated",
+        "scope": "Fixture result digests and counts; no measured real quality/throughput/cost."
+      },
+      {
+        "id": "064",
+        "name": "Model version management",
+        "purpose": "Track model revisions, compatibility changes, deprecations and deployment history.",
+        "status": "partial",
+        "scope": "In-memory simulator version counter; no real model deployment history."
+      }
+    ]
+  },
+  {
+    "module": 9,
+    "title": "Caching and inference optimization",
+    "features": [
+      {
+        "id": "065",
+        "name": "Prompt caching",
+        "purpose": "Reuse eligible prompt prefixes through supported provider or inference-engine mechanisms.",
+        "status": "planned",
+        "scope": "Provider prefix cache not implemented."
+      },
+      {
+        "id": "066",
+        "name": "KV-cache optimization",
+        "purpose": "Configure and observe key-value cache behavior on supported inference engines.",
+        "status": "planned",
+        "scope": "Inference-engine KV cache not implemented."
+      },
+      {
+        "id": "067",
+        "name": "Exact response caching",
+        "purpose": "Reuse previously generated responses for identical eligible requests.",
+        "status": "partial",
+        "scope": "Exact in-memory response fixture cache, scoped by org/actor and revisions."
+      },
+      {
+        "id": "068",
+        "name": "Semantic caching",
+        "purpose": "Reuse appropriate responses for semantically equivalent queries after validation.",
+        "status": "planned",
+        "scope": "Semantic cache similarity and safe validation not implemented."
+      },
+      {
+        "id": "069",
+        "name": "Embedding caching",
+        "purpose": "Avoid regenerating identical embeddings for unchanged inputs and model versions.",
+        "status": "simulated",
+        "scope": "Scoped fixture-value embedding cache, not linked to vector generation."
+      },
+      {
+        "id": "070",
+        "name": "Retrieval and query caching",
+        "purpose": "Reuse valid search results or database query results.",
+        "status": "simulated",
+        "scope": "Scoped fixture-value retrieval cache, not linked to actual knowledge retrieval."
+      },
+      {
+        "id": "071",
+        "name": "Cache invalidation",
+        "purpose": "Expire cached entries following data, permission, model or prompt changes.",
+        "status": "partial",
+        "scope": "Explicit scope invalidation and revision-sensitive cache keys; no TTL/watchers."
+      },
+      {
+        "id": "072",
+        "name": "Cache isolation and analytics",
+        "purpose": "Prevent cross-tenant data leakage and measure hit rates, savings and stale responses.",
+        "status": "partial",
+        "scope": "Scope-specific cache hit/miss counters; not authenticated multi-tenant runtime."
+      }
+    ]
+  },
+  {
+    "module": 10,
+    "title": "Orchestration and agent engineering",
+    "features": [
+      {
+        "id": "073",
+        "name": "Workflow execution engine",
+        "purpose": "Execute configurable directed graphs of AI and non-AI operations.",
+        "status": "partial",
+        "scope": "Executes bounded sequential traversal of a validated, forward-only DAG, not concurrent nodes or external AI operations."
+      },
+      {
+        "id": "074",
+        "name": "Conditional branching",
+        "purpose": "Select execution paths according to policies, intermediate outputs and validation results.",
+        "status": "working",
+        "scope": "Boolean synthetic outcomes select the next node; missing input goes to clarification."
+      },
+      {
+        "id": "075",
+        "name": "Tool registry",
+        "purpose": "Register APIs, functions, database operations and supported MCP integrations.",
+        "status": "partial",
+        "scope": "Closed registry of five pure local fixture functions, no external adapters or arbitrary custom functions."
+      },
+      {
+        "id": "076",
+        "name": "Tool authorization",
+        "purpose": "Restrict tool execution and arguments according to identity and service permissions.",
+        "status": "simulated",
+        "scope": "Fixture permission scopes checked before each call, not authenticated identity or real tool argument policy."
+      },
+      {
+        "id": "077",
+        "name": "Agent orchestration",
+        "purpose": "Manage planning, tool use, task delegation and multi-agent workflows.",
+        "status": "planned",
+        "scope": "No agent planning, delegation, multi-agent execution or model-generated actions."
+      },
+      {
+        "id": "078",
+        "name": "State and checkpoint management",
+        "purpose": "Persist workflow progress and resume interrupted executions safely.",
+        "status": "partial",
+        "scope": "In-memory snapshot records next step and completed IDs; no persistence or resume protocol."
+      },
+      {
+        "id": "079",
+        "name": "Human-in-the-loop",
+        "purpose": "Require authorized human approval for sensitive or irreversible operations.",
+        "status": "simulated",
+        "scope": "Pauses on a synthetic approval node; explicit Boolean simulates a review decision, cannot approve a real sensitive action."
+      },
+      {
+        "id": "080",
+        "name": "Execution boundaries",
+        "purpose": "Enforce maximum iterations, execution time, token expenditure and tool calls.",
+        "status": "partial",
+        "scope": "Graph size and step/call count limits (max 32 each); no provider token or wall-clock budgets."
+      }
+    ]
+  },
+  {
+    "module": 11,
+    "title": "Evaluation and hallucination management",
+    "features": [
+      {
+        "id": "081",
+        "name": "Evaluation dataset registry",
+        "purpose": "Maintain representative questions, expected answers, evidence and expected permissions.",
+        "status": "partial",
+        "scope": "Two labeled fixture cases with evidence identifiers, expected answer and authorized IDs; no persistent versioned dataset store."
+      },
+      {
+        "id": "082",
+        "name": "Retrieval evaluation",
+        "purpose": "Measure precision, recall, ranking quality and relevant evidence coverage.",
+        "status": "partial",
+        "scope": "Unique-item precision and recall; undefined empty denominators return null. No ranking metric."
+      },
+      {
+        "id": "083",
+        "name": "Generation evaluation",
+        "purpose": "Measure correctness, relevance, faithfulness and task completion.",
+        "status": "simulated",
+        "scope": "Exact-match against a synthetic expected response; not semantic relevance, fluency, or faithfulness measurement."
+      },
+      {
+        "id": "084",
+        "name": "Claim verification",
+        "purpose": "Extract factual claims and compare them against authorized evidence.",
+        "status": "simulated",
+        "scope": "One literal pre-labeled claim matched to evidence; no extraction or semantic verification."
+      },
+      {
+        "id": "085",
+        "name": "Citation validation",
+        "purpose": "Verify that references exist and support the claims associated with them.",
+        "status": "simulated",
+        "scope": "Every citation must be authorized, retrieved, and exactly match the literal claim; cited evidence must not be empty when answering."
+      },
+      {
+        "id": "086",
+        "name": "Uncertainty and abstention",
+        "purpose": "Trigger clarification, additional retrieval or refusal when evidence is insufficient.",
+        "status": "simulated",
+        "scope": "Evaluates expected abstention on insufficient evidence and workflow clarification of missing fixture inputs. No confidence calibration."
+      },
+      {
+        "id": "087",
+        "name": "Evaluation engine",
+        "purpose": "Support deterministic assertions, custom evaluators, calibrated LLM judges and human review.",
+        "status": "partial",
+        "scope": "Deterministic named assertions, pass/fail and first failed check; no external judges, custom evaluators or human review workflow."
+      },
+      {
+        "id": "088",
+        "name": "Continuous regression testing",
+        "purpose": "Detect quality deterioration following model, data, embedding, prompt or policy changes.",
+        "status": "partial",
+        "scope": "Compares identical case IDs across two fixture versions, reports pass-rate delta and changed cases; no CI scheduler or automatic evaluation."
+      }
+    ]
+  },
+  {
+    "module": 12,
+    "title": "Cybersecurity and vulnerability management",
+    "features": [
+      {
+        "id": "089",
+        "name": "AI threat detection",
+        "purpose": "Detect suspected prompt injection, hidden-context extraction and adversarial inputs.",
+        "status": "partial",
+        "scope": "Threshold rules on aggregate synthetic events, not ML-backed threat detection."
+      },
+      {
+        "id": "090",
+        "name": "Data loss prevention",
+        "purpose": "Identify and restrict unauthorized disclosures of PII, credentials and confidential data.",
+        "status": "partial",
+        "scope": "Explicit record-field redaction, not content classification."
+      },
+      {
+        "id": "091",
+        "name": "Credential and secret management",
+        "purpose": "Use encrypted secret storage, scoped credentials, rotation and expiration.",
+        "status": "partial",
+        "scope": "Demo reference and redacted metadata only; no vault or retrieval."
+      },
+      {
+        "id": "092",
+        "name": "Supply-chain security",
+        "purpose": "Scan packages, container images and model artifacts; maintain software bills of materials.",
+        "status": "simulated",
+        "scope": "Mock dependency record, not discovered or validated dependencies."
+      },
+      {
+        "id": "093",
+        "name": "Secure execution and sandboxing",
+        "purpose": "Restrict generated code, external tools, network access and filesystem operations.",
+        "status": "partial",
+        "scope": "Closed local role/operation allowlist; not process isolation."
+      },
+      {
+        "id": "094",
+        "name": "Data and model integrity",
+        "purpose": "Track provenance, detect suspicious data changes and verify artifact integrity.",
+        "status": "partial",
+        "scope": "SHA-256 artifact checksum; no independent signing or provenance."
+      },
+      {
+        "id": "095",
+        "name": "Automated security assessment",
+        "purpose": "Run authorized vulnerability scans, adversarial evaluations and tenant-isolation tests.",
+        "status": "partial",
+        "scope": "Local access decision assertions; no security testing of external targets."
+      },
+      {
+        "id": "096",
+        "name": "Security incident management",
+        "purpose": "Correlate alerts, classify severity, quarantine affected components and support incident response.",
+        "status": "partial",
+        "scope": "In-memory incident record construction, not persistence or case management."
+      }
+    ]
+  },
+  {
+    "module": 13,
+    "title": "Infrastructure and scalability",
+    "features": [
+      {
+        "id": "097",
+        "name": "Infrastructure registry",
+        "purpose": "Register servers, containers, cloud environments and inference clusters.",
+        "status": "simulated",
+        "scope": "Registry of fixture node counts."
+      },
+      {
+        "id": "098",
+        "name": "Resource monitoring",
+        "purpose": "Track CPU, GPU, VRAM, RAM, storage, networking and process health.",
+        "status": "simulated",
+        "scope": "Per-step fixture utilization and queue metrics."
+      },
+      {
+        "id": "099",
+        "name": "Inference serving management",
+        "purpose": "Integrate supported serving engines such as vLLM and configure their deployment.",
+        "status": "simulated",
+        "scope": "Capacity equals registered slots, one job per slot."
+      },
+      {
+        "id": "100",
+        "name": "Batching and concurrency",
+        "purpose": "Manage request queues, concurrent execution and supported dynamic batching.",
+        "status": "simulated",
+        "scope": "Queue backlog per discrete time step."
+      },
+      {
+        "id": "101",
+        "name": "Scaling and resource scheduling",
+        "purpose": "Scale supported workers and deployments using queue, throughput and utilization metrics.",
+        "status": "simulated",
+        "scope": "Health derived from backlog, not network probes."
+      },
+      {
+        "id": "102",
+        "name": "Resource optimization",
+        "purpose": "Benchmark supported quantization, parallelism and memory configurations.",
+        "status": "simulated",
+        "scope": "Peak fixture utilization."
+      },
+      {
+        "id": "103",
+        "name": "Reliability and disaster recovery",
+        "purpose": "Provide health checks, redundancy, backup, recovery and failover mechanisms.",
+        "status": "simulated",
+        "scope": "Peak fixture queue depth."
+      },
+      {
+        "id": "104",
+        "name": "Performance and load testing",
+        "purpose": "Simulate workloads, identify saturation points and estimate capacity requirements.",
+        "status": "simulated",
+        "scope": "Peak arrival capacity estimate, not load testing or autoscaling."
+      }
+    ]
+  },
+  {
+    "module": 14,
+    "title": "FinOps and budgeting",
+    "features": [
+      {
+        "id": "105",
+        "name": "Token metering",
+        "purpose": "Measure input, output, cached and other reported token categories.",
+        "status": "partial",
+        "scope": "Approximate byte-based token counts; no provider tokenizer."
+      },
+      {
+        "id": "106",
+        "name": "Pricing registry",
+        "purpose": "Maintain versioned provider pricing and infrastructure cost configurations.",
+        "status": "simulated",
+        "scope": "Versioned illustrative rates; not provider prices."
+      },
+      {
+        "id": "107",
+        "name": "Cost attribution",
+        "purpose": "Allocate expenditure to organizations, departments, users, models and AI services.",
+        "status": "partial",
+        "scope": "In-memory per-project attribution."
+      },
+      {
+        "id": "108",
+        "name": "Budget enforcement",
+        "purpose": "Reserve estimated expenditure, enforce quotas and reconcile actual usage.",
+        "status": "partial",
+        "scope": "In-memory reserve/reconcile checks; no durable, concurrent ledger."
+      },
+      {
+        "id": "109",
+        "name": "Cost forecasting",
+        "purpose": "Estimate future expenditure based on workload and usage trends.",
+        "status": "partial",
+        "scope": "Mean historical fixture rate extrapolation."
+      },
+      {
+        "id": "110",
+        "name": "Cost anomaly detection",
+        "purpose": "Detect unexpected expenditure, token spikes and abnormal agent execution.",
+        "status": "partial",
+        "scope": "Simple threshold against historical mean, not statistical detection."
+      },
+      {
+        "id": "111",
+        "name": "Cost-quality optimization",
+        "purpose": "Identify cheaper configurations that continue meeting quality and performance thresholds.",
+        "status": "simulated",
+        "scope": "Cost/quality comparison using illustrative inputs."
+      },
+      {
+        "id": "112",
+        "name": "Infrastructure economics",
+        "purpose": "Compare supported cloud inference, hosted APIs and self-hosted deployment costs.",
+        "status": "simulated",
+        "scope": "Sum of illustrative inference and operating costs."
+      }
+    ]
+  },
+  {
+    "module": 15,
+    "title": "Observability and root cause analysis",
+    "features": [
+      {
+        "id": "113",
+        "name": "Distributed tracing",
+        "purpose": "Follow an individual request across every pipeline component.",
+        "status": "partial",
+        "scope": "A validated in-memory parent/child trace; no distributed instrumentation or live collection."
+      },
+      {
+        "id": "114",
+        "name": "Structured logging",
+        "purpose": "Collect searchable, redacted and correlated application events.",
+        "status": "partial",
+        "scope": "Allowlisted structured events omit all arbitrary payload, keyed by numeric span ID. No log index or persisted log search."
+      },
+      {
+        "id": "115",
+        "name": "AI performance metrics",
+        "purpose": "Measure latency, token throughput, TTFT, error rates and retrieval timings.",
+        "status": "simulated",
+        "scope": "Synthetic root/span latencies, error status, leaf token estimates; no real TTFT or provider metrics."
+      },
+      {
+        "id": "116",
+        "name": "Dependency topology",
+        "purpose": "Map relationships between databases, models, services and infrastructure.",
+        "status": "partial",
+        "scope": "Dependency relationships derived from parent/child fixture spans; not live infrastructure mapping."
+      },
+      {
+        "id": "117",
+        "name": "Root cause analysis engine",
+        "purpose": "Correlate failures with traces, deployment changes and infrastructure metrics.",
+        "status": "simulated",
+        "scope": "Candidate origin failures from explicit fixture metadata; unknown if evidence insufficient, not automatic causal diagnosis."
+      },
+      {
+        "id": "118",
+        "name": "Anomaly and drift detection",
+        "purpose": "Detect unusual behavior in traffic, quality, retrieval, data and resource consumption.",
+        "status": "simulated",
+        "scope": "Median ratio anomaly detector over synthetic time series; no real traffic/data/quality drift."
+      },
+      {
+        "id": "119",
+        "name": "SLO and alert management",
+        "purpose": "Define service objectives, alert thresholds and escalation policies.",
+        "status": "simulated",
+        "scope": "Nearest-rank p95 and failure fraction compared against thresholds; no actual notifications or escalation."
+      },
+      {
+        "id": "120",
+        "name": "Incident replay and remediation",
+        "purpose": "Reproduce permitted failures, compare configurations and propose or execute approved fixes.",
+        "status": "simulated",
+        "scope": "Compare before/after synthetic traces, failure and latency; no automatic remediation."
+      }
+    ]
+  },
+  {
+    "module": 16,
+    "title": "Developer platform and lifecycle management",
+    "features": [
+      {
+        "id": "121",
+        "name": "Declarative service specification",
+        "purpose": "Define an entire AI service through a versioned configuration.",
+        "status": "partial",
+        "scope": "Strict, versioned declarative service config subset. No full AI workflow execution."
+      },
+      {
+        "id": "122",
+        "name": "Visual configuration editor",
+        "purpose": "Generate executable configurations through a graphical interface.",
+        "status": "partial",
+        "scope": "JSON parser/validator for editor configuration contract; no actual graphical editor."
+      },
+      {
+        "id": "123",
+        "name": "CLI, SDK and API",
+        "purpose": "Allow engineers to configure, automate and deploy services programmatically.",
+        "status": "partial",
+        "scope": "Local JSON/Python interface and CLI demonstration command; no exposed remote API or installation SDK."
+      },
+      {
+        "id": "124",
+        "name": "Extension architecture",
+        "purpose": "Support custom retrievers, connectors, evaluators, guardrails and execution nodes.",
+        "status": "partial",
+        "scope": "Fixed named fixture-extension allowlist; no dynamic plugins, generated code or plugin loading."
+      },
+      {
+        "id": "125",
+        "name": "Environment management",
+        "purpose": "Isolate development, staging and production configurations and credentials.",
+        "status": "partial",
+        "scope": "Independent development/staging config namespaces; not production credential or process isolation."
+      },
+      {
+        "id": "126",
+        "name": "CI/CD and release management",
+        "purpose": "Validate, evaluate, approve, deploy and roll back AI service changes.",
+        "status": "simulated",
+        "scope": "Local in-memory release gates and previously approved-version rollback; no deployment or external CI/CD."
+      },
+      {
+        "id": "127",
+        "name": "Model adaptation lifecycle",
+        "purpose": "Register fine-tuning datasets, external training jobs, adapters, evaluation results and model artifacts.",
+        "status": "partial",
+        "scope": "Metadata-only references to synthetic dataset/adapter and eval flag; no training job, loading adapters or model adaptation performed."
+      },
+      {
+        "id": "128",
+        "name": "Governance and audit",
+        "purpose": "Maintain configuration history, approvals, risk records, data retention and compliance evidence.",
+        "status": "partial",
+        "scope": "Local in-memory version and action audit, including denied release; not persistent, tamper-resistant compliance evidence."
+      }
+    ]
+  }
+]

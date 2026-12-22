@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CogniForge · Platform Prototype</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#0b1020;color:#e8eef9}body{margin:0}main{max-width:880px;margin:50px auto;padding:24px}header{display:flex;gap:12px;align-items:center;flex-wrap:wrap}h1{font-size:2.2rem;letter-spacing:-.05em;margin:0}.badge{color:#93f2bb;background:#163e30;padding:6px 10px;border-radius:99px;font-size:12px}p,small{color:#9fb0c8}section{background:#121b2f;border:1px solid #283956;border-radius:16px;padding:22px;margin-top:24px}.flow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.node{background:#20304b;border-radius:8px;padding:12px}.arrow{color:#89a7d7}label{display:block;margin:14px 0 6px}input,textarea{box-sizing:border-box;width:100%;background:#0c1426;border:1px solid #354863;border-radius:8px;color:#fff;font:inherit;padding:12px}button{margin-top:16px;background:#77a2ff;color:#081327;border:0;border-radius:8px;padding:12px 18px;font-weight:700;cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0c1426;padding:14px;border-radius:8px;min-height:50px}.status{color:#9bd3fe}main{max-width:1160px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;margin-top:14px}.card{background:#172238;border:1px solid #32405c;border-radius:12px;padding:15px}.card h3{margin-top:0}.pill{display:inline-block;border-radius:99px;padding:3px 8px;font-size:11px;color:#bbd3ff;background:#243756}.pill.working{color:#a4f3ba;background:#1a4537}.pill.simulated{color:#f6e5a2;background:#4b3f20}.pill.partial{color:#b8dfff;background:#234158}.pill.planned{color:#b2bac9;background:#333a46}.feature{border-top:1px solid #31405a;padding:10px 0;font-size:13px;line-height:1.5}.feature p{margin:4px 0}.count{font-variant-numeric:tabular-nums}.controls{display:flex;flex-wrap:wrap;gap:10px}.controls button{margin:0}details summary{cursor:pointer;font-weight:650}
+</style></head><body><main><header><h1>CogniForge / Platform</h1><span class="badge">LOCAL SIMULATION</span></header>
+<p>A self-hosted AI engineering control plane prototype. 16 modules, 128 tracked capabilities; no external model requests or billing.</p>
+<section><h2>Request path</h2><div class="flow"><div class="node">Your app</div><span class="arrow">→</span><div class="node">Key &amp; model policy</div><span class="arrow">→</span><div class="node">Knowledge &amp; context budget</div><span class="arrow">→</span><div class="node">Demo model</div></div><p>SQLite records run metadata only, not prompts or replies. Model access grants are set by the local operator.</p></section>
+<section><h2>Test a request</h2><p>Create a key with the command <code>python gateway.py create-key Lab</code> on the local computer.</p><label for="key">Local bearer key</label><input id="key" type="password" autocomplete="off" placeholder="Paste the key shown once in your terminal">
+<label for="prompt">Sample prompt (synthetic data only)</label><textarea id="prompt" rows="4">Explain the purpose of a model gateway.</textarea>
+<label><input style="width:auto" type="checkbox" id="knowledge"> Include authorized local knowledge (extended demo API)</label>
+<button id="run">Send simulated request</button><p class="status" id="status" aria-live="polite"></p><div id="stages" class="flow" aria-live="polite"></div><pre id="result">Awaiting request.</pre><small>Keys are held only in the form while this page is open. No localStorage or external scripts are used. Usage shown is an estimate, not actual model tokens.</small></section>
+<section><h2>Module demonstrations</h2><p>Run fixed, synthetic fixtures using the local bearer key above. These are isolated module demos, not a connected production pipeline.</p><div id="demo-controls" class="controls"></div><p id="demo-status" class="status" aria-live="polite"></p><pre id="demo-result">Choose a demonstration.</pre></section>
+<section><h2>Master engineering blueprint</h2><p>Use the scope notes to distinguish what is runnable, partial, simulated or only planned. The inventory is the full original 128 requirements, not a completion claim.</p><p id="counts" class="count" aria-live="polite">Loading capability inventory…</p><label for="filter">Search module, feature name or ID</label><input id="filter" placeholder="Try context, 038, cost, identity…"><div id="module-grid" class="grid"></div></section>
+</main>
+<script>
+const btn=document.getElementById('run'),status=document.getElementById('status'),result=document.getElementById('result');
+btn.addEventListener('click',async()=>{btn.disabled=true;status.textContent='Processing…';result.textContent='';document.getElementById('stages').replaceChildren();
+try{const r=await fetch('/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+document.getElementById('key').value},body:JSON.stringify({model:'cogniforge-demo',messages:[{role:'user',content:document.getElementById('prompt').value}],max_tokens:120,use_knowledge:document.getElementById("knowledge").checked})});const data=await r.json();status.textContent='HTTP '+r.status;result.textContent=JSON.stringify(data,null,2);for(const stage of data.cogniforge?.stages||[]){const card=document.createElement('div');card.className='node';card.textContent=stage.name+': '+stage.status;document.getElementById('stages').append(card)}}catch{status.textContent='Local gateway unavailable.'}finally{btn.disabled=false}});
+const demoStatus=document.getElementById('demo-status'),demoResult=document.getElementById('demo-result');
+const groupLabels={identity:'01 · Identity and Policy',knowledge:'02–06 · Knowledge and Context',prompts:'07–09 · Prompts, Models and Cache',workflow:'10–11 · Workflow and Evaluation',defense:'12–14 · Defensive Controls, Infrastructure and FinOps',lifecycle:'15–16 · Observability and Lifecycle'};
+for(const [group,label] of Object.entries(groupLabels)){
+ const button=document.createElement('button');button.textContent=label;
+ button.addEventListener('click',async()=>{button.disabled=true;demoStatus.textContent='Running synthetic demo…';try{const r=await fetch('/api/demo/'+group,{method:'POST',headers:{Authorization:'Bearer '+document.getElementById('key').value}}); demoResult.textContent=JSON.stringify(await r.json(),null,2);demoStatus.textContent='HTTP '+r.status}catch{demoStatus.textContent='Local gateway unavailable.'}finally{button.disabled=false}});
+ document.getElementById('demo-controls').append(button)
+}
+let modules=[];
+function repaint(){
+ const filter=document.getElementById('filter').value.trim().toLowerCase(),grid=document.getElementById('module-grid');grid.replaceChildren();
+ for(const module of modules){
+   const visible=module.features.filter(f=>[module.title,f.name,f.status,f.id,f.scope].join(' ').toLowerCase().includes(filter));
+   if(!visible.length)continue;
+   const card=document.createElement('article');card.className='card';
+   const title=document.createElement('h3');title.textContent=String(module.module).padStart(2,'0')+' / '+module.title;card.append(title);
+   const stats=document.createElement('small');stats.textContent=module.features.filter(f=>f.status!=='planned').length+' / 8 demonstrated entirely or in part';card.append(stats);
+   const details=document.createElement('details');details.open=!!filter;
+   const summary=document.createElement('summary');summary.textContent='Capabilities ('+visible.length+')';details.append(summary);
+   for(const f of visible){const feature=document.createElement('div');feature.className='feature';const heading=document.createElement('strong');heading.textContent=f.id+' · '+f.name+' ';feature.append(heading);const badge=document.createElement('span');badge.className='pill '+f.status;badge.textContent=f.status;feature.append(badge);const scope=document.createElement('p');scope.textContent=f.scope;feature.append(scope);details.append(feature)}
+   card.append(details);grid.append(card)
+ }
+}
+document.getElementById('filter').addEventListener('input',repaint);
+fetch('/api/blueprint').then(r=>r.json()).then(d=>{
+ modules=d.modules; const counts={working:0,partial:0,simulated:0,planned:0};for(const m of modules)for(const f of m.features)counts[f.status]++;
+ document.getElementById('counts').textContent=Object.entries(counts).map(([k,v])=>v+' '+k).join(' · ');repaint();
+}).catch(()=>document.getElementById('counts').textContent='Inventory unavailable.');
+</script></body></html>
