@@ -1,0 +1,4 @@
+[
+ {"id":"known","retrieved":["shipping-v1"],"answer":"returns allowed within 30 days","citations":["shipping-v1"]},
+ {"id":"unknown","retrieved":["shipping-v1"],"answer":null,"citations":[]}
+]

@@ -11,6 +11,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Literal
 import knowledge
+import json
+from platform_modules import regression_store
 from platform_modules.catalog import manifest
 from platform_modules import (knowledge_demo, identity_policy, prompt_models_cache, workflow_eval, defense_infra_finops, observability_lifecycle)
 
@@ -46,6 +48,7 @@ def init_db(path):
         );
         """)
         knowledge.init(db)
+        regression_store.init(db)
     if os.name != "nt":
         os.chmod(path, 0o600)
 
@@ -223,6 +226,10 @@ def main():
     gs=subs.add_parser("grant-source"); gs.add_argument("key_id"); gs.add_argument("source_id")
     rs=subs.add_parser("revoke-source"); rs.add_argument("key_id"); rs.add_argument("source_id")
     subs.add_parser("sources")
+    er=subs.add_parser("eval-register"); er.add_argument("name"); er.add_argument("file")
+    ev=subs.add_parser("eval-run"); ev.add_argument("name"); ev.add_argument("version",type=int); ev.add_argument("label"); ev.add_argument("file")
+    ec=subs.add_parser("eval-compare"); ec.add_argument("baseline"); ec.add_argument("candidate")
+    eh=subs.add_parser("eval-history"); eh.add_argument("name")
     subs.add_parser("runs")
     serve=subs.add_parser("serve"); serve.add_argument("--port",type=int,default=8111)
     args=parser.parse_args()
@@ -252,6 +259,20 @@ def main():
             elif args.cmd=="revoke-source":print("Source revoked" if knowledge.revoke(db,args.key_id,args.source_id) else "No grant")
             else:
                 for row in db.execute("SELECT source_id,name,version,updated_at FROM sources ORDER BY name"):print(dict(row))
+    elif args.cmd in {"eval-register","eval-run","eval-compare","eval-history"}:
+        init_db(args.db)
+        with connect(args.db) as db:
+            # Serialize dataset version creation and run writing.
+            db.execute("BEGIN IMMEDIATE")
+            if args.cmd in {"eval-register","eval-run"}:
+                with Path(args.file).open("rb") as f:raw=f.read(262145)
+                if len(raw)>262144:raise ValueError("evaluation JSON exceeds 256 KiB")
+                value=json.loads(raw)
+                if args.cmd=="eval-register":result=regression_store.register(db,args.name,value)
+                else:result=regression_store.record(db,args.name,args.version,args.label,value)
+            elif args.cmd=="eval-compare":result=regression_store.compare(db,args.baseline,args.candidate)
+            else:result=regression_store.history(db,args.name)
+            print(json.dumps(result,indent=2,ensure_ascii=False))
     elif args.cmd=="runs":
         init_db(args.db)
         with connect(args.db) as db:

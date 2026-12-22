@@ -1,0 +1,4 @@
+[
+  {"id":"known","expected":"returns allowed within 14 days","relevant":["returns-v1"],"authorized":["returns-v1","shipping-v1"],"evidence":{"returns-v1":"returns allowed within 14 days","shipping-v1":"delivery takes 3 days"}},
+  {"id":"unknown","expected":null,"relevant":[],"authorized":["shipping-v1"],"evidence":{"shipping-v1":"delivery takes 3 days"}}
+]

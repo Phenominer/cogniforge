@@ -97,4 +97,16 @@ The dashboard lists all 16 modules / 128 original requirements with explicit imp
 - [Engineering continuity](docs/ENGINEERING_CONTEXT.md)
 - [Capability inventory](capabilities.json)
 
-The actual gateway and local knowledge subsystem are integrated; other module demonstrations exercise isolated reusable logic. This snapshot tracks 2 working bounded local slices, 70 partial, 34 simulated and 22 planned requirements, not 128 completed features. The combined suite contains 66 regression tests. They share a local dashboard and authorization gate, not a production data plane. The manifest is the authoritative scope register for this release.
+The actual gateway and local knowledge subsystem are integrated; other module demonstrations exercise isolated reusable logic. This snapshot tracks 2 working bounded local slices, 70 partial, 34 simulated and 22 planned requirements, not 128 completed features. The combined suite contains 71 regression tests. They share a local dashboard and authorization gate, not a production data plane. The manifest is the authoritative scope register for this release.
+
+## Durable deterministic evaluation (follow-up prototype)
+
+An operator may register and evaluate bounded, local JSON fixtures without a model or network. Run the commands from the package folder using its local Python environment:
+
+1. `python gateway.py eval-register Returns sample-eval-dataset.json`
+2. `python gateway.py eval-run Returns 1 baseline sample-eval-baseline.json`
+3. `python gateway.py eval-run Returns 1 candidate sample-eval-candidate.json`
+4. `python gateway.py eval-compare BASELINE_RUN_ID CANDIDATE_RUN_ID` (replace with returned identifiers).
+5. `python gateway.py eval-history Returns`
+
+The supplied baseline passes both cases. The candidate intentionally fails the known case; its 50% pass rate and regression block eligibility. This is a genuine deterministic comparison of submitted outputs, not live model quality measurement. The versioned datasets and case assertion results are persisted in the local SQLite database. Candidate answer strings and retrieval/citation IDs are not stored in the results. Dataset evidence and expected answers ARE stored, so use synthetic content only. See [durable evaluation notes](docs/durable_evaluation.md).

@@ -628,7 +628,7 @@
         "name": "Evaluation dataset registry",
         "purpose": "Maintain representative questions, expected answers, evidence and expected permissions.",
         "status": "partial",
-        "scope": "Two labeled fixture cases with evidence identifiers, expected answer and authorized IDs; no persistent versioned dataset store."
+        "scope": "Durable SQLite versioned deterministic evaluation datasets; idempotent content registration, validated evidence and case IDs; no authenticated team registry."
       },
       {
         "id": "082",
@@ -670,14 +670,14 @@
         "name": "Evaluation engine",
         "purpose": "Support deterministic assertions, custom evaluators, calibrated LLM judges and human review.",
         "status": "partial",
-        "scope": "Deterministic named assertions, pass/fail and first failed check; no external judges, custom evaluators or human review workflow."
+        "scope": "Deterministic named evaluation assertions and persisted run results; operator-supplied candidate outputs; no calibrated LLM judge, human review, or arbitrary evaluators."
       },
       {
         "id": "088",
         "name": "Continuous regression testing",
         "purpose": "Detect quality deterioration following model, data, embedding, prompt or policy changes.",
         "status": "partial",
-        "scope": "Compares identical case IDs across two fixture versions, reports pass-rate delta and changed cases; no CI scheduler or automatic evaluation."
+        "scope": "Durable baseline/candidate comparison on identical immutable dataset versions; explicit pass/regression gate and run history; no CI scheduler or live inference."
       }
     ]
   },
