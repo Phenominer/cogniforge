@@ -110,3 +110,6 @@ An operator may register and evaluate bounded, local JSON fixtures without a mod
 5. `python gateway.py eval-history Returns`
 
 The supplied baseline passes both cases. The candidate intentionally fails the known case; its 50% pass rate and regression block eligibility. This is a genuine deterministic comparison of submitted outputs, not live model quality measurement. The versioned datasets and case assertion results are persisted in the local SQLite database. Candidate answer strings and retrieval/citation IDs are not stored in the results. Dataset evidence and expected answers ARE stored, so use synthetic content only. See [durable evaluation notes](docs/durable_evaluation.md).
+
+### Open the evaluation report in a browser
+Use the two returned run IDs in `python eval_report.py BASELINE_RUN_ID CANDIDATE_RUN_ID --output report.html`. Double-click the resulting file for a local, static visual comparison and the dataset's recorded run history. No gateway key, browser storage, external scripts or server endpoint is needed for this operator-only export. The same deterministic gate applies; the report does not deploy anything.
