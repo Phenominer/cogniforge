@@ -1,4 +1,4 @@
-"""Offline CogniForge gateway proof-of-concept. No provider network calls."""
+"""Local CogniForge gateway with simulated inference and opt-in metadata discovery."""
 import argparse
 import hashlib
 import hmac
@@ -7,10 +7,13 @@ import secrets
 import sqlite3
 import time
 import uuid
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from pathlib import Path
 from typing import Literal
 import knowledge
+from platform_modules import discovery, connections
+from platform_modules.connections import api as connection_api, cli as connection_cli
+from fastapi.staticfiles import StaticFiles
 import json
 from platform_modules import regression_store
 from platform_modules.catalog import manifest
@@ -27,7 +30,7 @@ ROOT = Path(__file__).resolve().parent
 
 @contextmanager
 def connect(path):
-    with sqlite3.connect(path, timeout=5) as db:
+    with closing(sqlite3.connect(path, timeout=5)) as db, db:
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA foreign_keys=ON")
         yield db
@@ -36,6 +39,10 @@ def init_db(path):
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     with connect(path) as db:
         db.executescript("""
+        CREATE TABLE IF NOT EXISTS organization (
+            singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+            org_id TEXT UNIQUE NOT NULL, name TEXT NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS app_keys (
             key_id TEXT PRIMARY KEY, label TEXT NOT NULL, digest TEXT UNIQUE NOT NULL,
             model_allowed INTEGER NOT NULL CHECK(model_allowed IN (0,1)),
@@ -48,9 +55,25 @@ def init_db(path):
         );
         """)
         knowledge.init(db)
+        connections.init(db)
         regression_store.init(db)
     if os.name != "nt":
         os.chmod(path, 0o600)
+
+def register_org(path, name):
+    name = name.strip()
+    if not 1 <= len(name) <= 100 or not name.isprintable():
+        raise ValueError("Use 1–100 printable characters for the organization name.")
+    init_db(path)
+    org_id = uuid.uuid4().hex
+    with connect(path) as db:
+        inserted = db.execute(
+            "INSERT INTO organization VALUES (1, ?, ?) ON CONFLICT(singleton) DO NOTHING",
+            (org_id, name),
+        )
+        if not inserted.rowcount:
+            raise ValueError("Organization already registered. Use a separate --db for another organization.")
+    return org_id
 
 def digest(value):
     return hashlib.sha256(value.encode()).hexdigest()
@@ -90,7 +113,7 @@ class BodyLimit:
     def __init__(self, app):
         self.app = app
     async def __call__(self, scope, receive, send):
-        if scope["type"] != "http" or scope.get("path") != "/v1/chat/completions":
+        if scope["type"] != "http" or (scope.get("path") != "/v1/chat/completions" and not scope.get("path","").startswith("/api/data/")):
             return await self.app(scope, receive, send)
         body = bytearray()
         while True:
@@ -98,7 +121,7 @@ class BodyLimit:
             if event["type"] == "http.disconnect":
                 return
             body.extend(event.get("body", b""))
-            if len(body) > MAX_BODY:
+            if len(body) > (4_000_000 if scope["path"] == "/api/data/publish" else MAX_BODY):
                 return await error(413,"request_too_large")(scope, receive, send)
             if not event.get("more_body", False):
                 break
@@ -142,14 +165,37 @@ def create_app(path):
                        (run_id,key_id,MODEL,outcome,inputs,outputs,int(time.time())))
         return run_id
 
+    access = connection_api.install(app, path, connect, identify)
+    discovery.install(app, path, connect, *access)
+    app.mount("/connection-assets", StaticFiles(directory=ROOT/"platform_modules"/"connections"/"web"))
+    app.mount("/assets", StaticFiles(directory=ROOT/"web"))
+
+    @app.get("/connections",response_class=HTMLResponse)
+    @app.get("/engineering",response_class=HTMLResponse)
     @app.get("/",response_class=HTMLResponse)
-    def ui():
-        return HTMLResponse((ROOT/"index.html").read_text(encoding="utf-8"),
+    def ui(request: Request):
+        if request.url.path in ("/","/connections"):
+            return HTMLResponse((ROOT/"web"/"workspace.html").read_text(encoding="utf-8"),
+                headers={"Cache-Control":"no-store","Content-Security-Policy":"default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"})
+        page = "index.html"
+        return HTMLResponse((ROOT/page).read_text(encoding="utf-8"),
             headers={"Cache-Control":"no-store","Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"})
 
     @app.get("/health")
     def health():
         return {"status":"ok","mode":"deterministic-simulation","outbound_model_calls":False}
+
+    @app.get("/api/organization")
+    def organization(request: Request):
+        key = identify(request)
+        if key is None:
+            return error(401, "invalid_api_key")
+        with connect(path) as db:
+            org = db.execute("SELECT org_id, name FROM organization").fetchone()
+            if org is None:
+                return error(404, "organization_not_registered")
+            count = db.execute("SELECT COUNT(*) FROM runs WHERE key_id=?", (key["key_id"],)).fetchone()[0]
+        return JSONResponse({**dict(org), "key_runs": count}, headers={"Cache-Control": "no-store"})
 
     @app.get("/api/blueprint")
     def blueprint():
@@ -216,6 +262,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db",default=str(ROOT/"data"/"gateway.sqlite"))
     subs=parser.add_subparsers(dest="cmd",required=True)
+    subs.add_parser("register-org").add_argument("name")
     new=subs.add_parser("create-key"); new.add_argument("label"); new.add_argument("--deny-model",action="store_true")
     rev=subs.add_parser("revoke-key"); rev.add_argument("key_id")
     cat=subs.add_parser("catalog"); cat.add_argument("name"); cat.add_argument("sqlite_path")
@@ -232,8 +279,16 @@ def main():
     eh=subs.add_parser("eval-history"); eh.add_argument("name")
     subs.add_parser("runs")
     serve=subs.add_parser("serve"); serve.add_argument("--port",type=int,default=8111)
+    connection_cli.setup(subs)
     args=parser.parse_args()
-    if args.cmd=="create-key":
+    if connection_cli.handle(args, parser, init_db, connect, digest):
+        return
+    elif args.cmd=="register-org":
+        try:
+            print(register_org(args.db, args.name))
+        except ValueError as exc:
+            parser.error(str(exc))
+    elif args.cmd=="create-key":
         key_id,key=create_key(args.db,args.label,not args.deny_model)
         print(f"Key ID: {key_id}\nBearer key (shown once): {key}")
     elif args.cmd=="revoke-key":

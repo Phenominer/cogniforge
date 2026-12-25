@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 import re
+from contextlib import closing
 import sqlite3
 import time
 import unicodedata
@@ -41,7 +42,7 @@ def catalog_snapshot(db, name, path):
     # Operator-supplied local SQLite database opened read-only; no table rows queried.
     path=Path(path).resolve(strict=True)
     uri=path.as_uri()+"?mode=ro"
-    with sqlite3.connect(uri,uri=True) as src:
+    with closing(sqlite3.connect(uri,uri=True)) as src, src:
         tables=src.execute("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").fetchall()
         schema={}
         for (table,) in tables:

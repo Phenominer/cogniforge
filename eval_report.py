@@ -5,6 +5,7 @@ import argparse
 from datetime import datetime, timezone
 from html import escape
 from pathlib import Path
+from contextlib import closing
 import sqlite3
 
 from platform_modules import regression_store
@@ -33,7 +34,7 @@ def _list(values):
 def render_report(db_path, baseline, candidate):
     """Read the selected runs from SQLite without creating or changing the DB."""
     uri = Path(db_path).resolve().as_uri() + "?mode=ro"
-    with sqlite3.connect(uri, uri=True) as db:
+    with closing(sqlite3.connect(uri, uri=True)) as db, db:
         db.row_factory = sqlite3.Row
         db.execute("BEGIN")
         comparison = regression_store.compare(db, baseline, candidate)

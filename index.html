@@ -10,10 +10,36 @@
 <label for="prompt">Sample prompt (synthetic data only)</label><textarea id="prompt" rows="4">Explain the purpose of a model gateway.</textarea>
 <label><input style="width:auto" type="checkbox" id="knowledge"> Include authorized local knowledge (extended demo API)</label>
 <button id="run">Send simulated request</button><p class="status" id="status" aria-live="polite"></p><div id="stages" class="flow" aria-live="polite"></div><pre id="result">Awaiting request.</pre><small>Keys are held only in the form while this page is open. No localStorage or external scripts are used. Usage shown is an estimate, not actual model tokens.</small></section>
+<section>
+<h2>Organization</h2>
+<p>Use the key above to check this gateway and count requests logged for this key.</p>
+<button id="org-load">Check organization</button>
+<p id="org-info" aria-live="polite"></p>
+</section>
 <section><h2>Module demonstrations</h2><p>Run fixed, synthetic fixtures using the local bearer key above. These are isolated module demos, not a connected production pipeline.</p><div id="demo-controls" class="controls"></div><p id="demo-status" class="status" aria-live="polite"></p><pre id="demo-result">Choose a demonstration.</pre></section>
 <section><h2>Master engineering blueprint</h2><p>Use the scope notes to distinguish what is runnable, partial, simulated or only planned. The inventory is the full original 128 requirements, not a completion claim.</p><p id="counts" class="count" aria-live="polite">Loading capability inventory…</p><label for="filter">Search module, feature name or ID</label><input id="filter" placeholder="Try context, 038, cost, identity…"><div id="module-grid" class="grid"></div></section>
 </main>
 <script>
+const orgLoad = document.getElementById('org-load');
+const orgInfo = document.getElementById('org-info');
+const orgKey = document.getElementById('key');
+orgKey.addEventListener('input', () => { orgInfo.textContent = ''; });
+orgLoad.onclick = async () => {
+  const key = orgKey.value;
+  orgLoad.disabled = true;
+  orgInfo.textContent = 'Checking…';
+  try {
+    const response = await fetch('/api/organization', {headers: {Authorization: 'Bearer ' + key}});
+    const data = await response.json();
+    if (key === orgKey.value) orgInfo.textContent = response.ok
+      ? data.name + ' · ID ' + data.org_id + ' · Requests logged for this key ' + data.key_runs
+      : data.error.message;
+  } catch {
+    if (key === orgKey.value) orgInfo.textContent = 'Local gateway unavailable.';
+  } finally {
+    orgLoad.disabled = false;
+  }
+};
 const btn=document.getElementById('run'),status=document.getElementById('status'),result=document.getElementById('result');
 btn.addEventListener('click',async()=>{btn.disabled=true;status.textContent='Processing…';result.textContent='';document.getElementById('stages').replaceChildren();
 try{const r=await fetch('/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+document.getElementById('key').value},body:JSON.stringify({model:'cogniforge-demo',messages:[{role:'user',content:document.getElementById('prompt').value}],max_tokens:120,use_knowledge:document.getElementById("knowledge").checked})});const data=await r.json();status.textContent='HTTP '+r.status;result.textContent=JSON.stringify(data,null,2);for(const stage of data.cogniforge?.stages||[]){const card=document.createElement('div');card.className='node';card.textContent=stage.name+': '+stage.status;document.getElementById('stages').append(card)}}catch{status.textContent='Local gateway unavailable.'}finally{btn.disabled=false}});

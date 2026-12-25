@@ -1,3 +1,4 @@
+from contextlib import closing
 import sqlite3,tempfile,unittest
 from pathlib import Path
 from fastapi.testclient import TestClient
@@ -20,13 +21,13 @@ class KnowledgeTests(unittest.TestCase):
         return self.client.post("/v1/chat/completions",headers={"Authorization":"Bearer "+key},json={"model":MODEL,"messages":[{"role":"user","content":prompt}],"use_knowledge":True,"max_tokens":max_tokens})
     def test_catalog_and_drift(self):
         src=Path(self.tmp.name)/"source.sqlite"
-        with sqlite3.connect(src) as db:
+        with closing(sqlite3.connect(src)) as db, db:
             db.execute("CREATE TABLE staff(id INTEGER PRIMARY KEY,name TEXT)")
             db.execute("INSERT INTO staff VALUES(1,'SYNTHETIC_SECRET_ROW')")
         with connect(self.path) as db:
             first=k.catalog_snapshot(db,"staffdb",src)
             self.assertNotIn("SYNTHETIC_SECRET_ROW",str(first))
-        with sqlite3.connect(src) as db:db.execute("ALTER TABLE staff ADD COLUMN dept TEXT")
+        with closing(sqlite3.connect(src)) as db, db:db.execute("ALTER TABLE staff ADD COLUMN dept TEXT")
         with connect(self.path) as db:
             second=k.catalog_snapshot(db,"staffdb",src)
             self.assertEqual(second["revision"],2);self.assertEqual(second["drift"]["changed_tables"],["staff"])

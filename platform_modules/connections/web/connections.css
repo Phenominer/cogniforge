@@ -1,0 +1,30 @@
+header a{color:var(--muted);font-weight:600;text-decoration:none;padding:8px 15px;border-radius:8px}
+header a:first-of-type{margin-left:24px}
+header a[aria-current=true]{color:var(--accent);background:#efefff}
+nav button{white-space:nowrap}
+#connections article{padding:24px;border-top:1px solid var(--border)}
+.connectionLine,.actions,.connectionIcon{display:flex;align-items:center;gap:14px}
+.connectionIcon{color:var(--accent);background:#efefff;width:44px;height:44px;border-radius:12px;justify-content:center}
+.connectionIcon svg{width:24px;height:24px}
+.summary{flex:1;min-width:0}
+.summary p{font-size:14px;margin-top:3px}
+.actions{margin-top:18px;gap:9px;flex-wrap:wrap}
+.actions small{margin-right:auto}
+.actions button{padding:8px 12px}
+.pass{color:#11604a;background:#e0f7ed}
+button.warn{border-color:#f2d59a}
+#settings{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.host{display:grid;gap:10px;grid-template-columns:minmax(0,1fr) 105px}
+.host label,input{min-width:0}
+dialog{max-height:90vh;overflow:auto}
+@media(max-width:650px){
+header .bar{height:auto;padding:12px 0;flex-wrap:wrap;gap:4px}
+header strong{font-size:16px}
+header a{padding:6px 9px;font-size:13px}
+header a:first-of-type{margin-left:0}
+header button.secondary{padding:7px}
+#connections article{padding:16px}
+.actions small{width:100%}
+.connectionLine{gap:8px;align-items:flex-start}
+.connectionIcon{display:none}
+}

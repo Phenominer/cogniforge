@@ -33,7 +33,8 @@ class PlatformTests(unittest.TestCase):
         self.assertEqual(self.client.post("/api/demo/knowledge",headers={"Authorization":"Bearer "+self.denied}).status_code,403)
         self.assertEqual(self.client.post("/api/demo/unknown",headers={"Authorization":"Bearer "+self.key}).status_code,404)
     def test_dashboard(self):
-        page=self.client.get("/")
+        self.assertIn("Connect data",self.client.get("/").text)
+        page=self.client.get("/engineering")
         self.assertIn("Master engineering blueprint",page.text)
         self.assertIn("128 tracked capabilities",page.text)
 

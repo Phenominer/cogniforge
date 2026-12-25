@@ -1,5 +1,6 @@
 """Closed synthetic demonstration of modules 02–06 with temporary persistence."""
 import tempfile
+from contextlib import closing
 import sqlite3
 from pathlib import Path
 import knowledge
@@ -11,7 +12,7 @@ def demo():
         key_id,_=create_key(dbpath,"Synthetic lab")
         other_id,_=create_key(dbpath,"Synthetic ungranted")
         fixture=root/"fixture.sqlite"
-        with sqlite3.connect(fixture) as conn:
+        with closing(sqlite3.connect(fixture)) as conn, conn:
             conn.execute("CREATE TABLE courses(id INTEGER PRIMARY KEY, department TEXT)")
         csvfile=root/"fixture.csv"
         csvfile.write_text("course_id,department\n1,Computing\n",encoding="utf-8")

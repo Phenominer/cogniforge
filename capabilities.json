@@ -8,7 +8,7 @@
         "name": "Multi-tenancy",
         "purpose": "Isolate organizations, configurations, data, credentials and execution environments.",
         "status": "partial",
-        "scope": "Organization-keyed membership and record decision scope; no database isolation or independent runtime infrastructure."
+        "scope": "One registered organization per SQLite database and gateway process. Operators separate files and processes. Shared-database tenancy and automated provisioning are planned."
       },
       {
         "id": "002",
@@ -70,7 +70,7 @@
         "name": "Database connectors",
         "purpose": "Connect PostgreSQL, MySQL, MongoDB and other supported databases.",
         "status": "partial",
-        "scope": "Explicit local SQLite metadata connector; no remote database adapters."
+        "scope": "Read-only SQLite metadata. PostgreSQL and MySQL adapters await live verification."
       },
       {
         "id": "010",
@@ -84,42 +84,42 @@
         "name": "API and object storage connectors",
         "purpose": "Discover data from REST APIs, cloud buckets and internal services.",
         "status": "planned",
-        "scope": "Not implemented in this standalone prototype."
+        "scope": "Preview OpenAPI GET inventory and AI model lists tested with fixtures. Live service and bucket verification outstanding."
       },
       {
         "id": "012",
         "name": "Schema introspection",
         "purpose": "Extract tables, columns, constraints, types, keys and relationships.",
         "status": "partial",
-        "scope": "SQLite table/column/type/primary-key introspection; full constraints and relationships absent."
+        "scope": "SQLite column types, primary keys, not-null flags and foreign keys. Other constraints incomplete."
       },
       {
         "id": "013",
         "name": "Data catalog",
         "purpose": "Maintain a searchable inventory of available organizational resources.",
         "status": "partial",
-        "scope": "Locally persisted named schema and file metadata; no full search UI."
+        "scope": "Search permitted metadata by field, group, source and business meaning in the Data workspace."
       },
       {
         "id": "014",
         "name": "Semantic layer",
         "purpose": "Define business meaning, synonyms, metrics, entities and relationships.",
         "status": "planned",
-        "scope": "Not implemented in this standalone prototype."
+        "scope": "Preview field meanings only. Entity, synonym and metric contracts outstanding."
       },
       {
         "id": "015",
         "name": "Sensitivity classification",
         "purpose": "Label resources as public, internal, confidential or restricted using metadata and authorized inspection.",
         "status": "planned",
-        "scope": "Not implemented in this standalone prototype."
+        "scope": "Preview name-based suggestions and steward review. Classification coverage and enforcement contracts outstanding."
       },
       {
         "id": "016",
         "name": "Schema drift detection",
         "purpose": "Detect renamed columns, changed types, deleted tables and broken integrations.",
         "status": "partial",
-        "scope": "SQLite and CSV schema revisions and comparisons; no continuous alert."
+        "scope": "Manual revision comparison and persistent holds on registered plan references. No external scheduler integration."
       }
     ]
   },

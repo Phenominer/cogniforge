@@ -2,7 +2,11 @@
 
 A standalone, local AI engineering platform prototype. This is a new experimental implementation, not a merge into any existing organization identity service or prior project checkout.
 
-This illustrates the self-hosted boundary: client -> permission-controlled local gateway -> deterministic mock model. There are no calls to an AI provider, no API charges, no Ollama, no vendor telemetry, no public deployment, no real model quality claims. This is a learning demo, not production authentication or a multi-tenant release.
+The local gateway simulates inference. Explicitly configured remote discovery can contact database servers, AI model inventories and OpenAPI endpoints. This preview uses one organization per gateway database.
+
+## Connections
+
+Open [Connections](http://127.0.0.1:8111/connections) to test saved connections, review results, manage certificates and update credentials. The [Connections guide](platform_modules/connections/README.md) explains the graphical setup and permissions. Database discovery stays in the Data workspace.
 
 ## Windows setup (Python 3.12+)
 
@@ -13,11 +17,15 @@ This illustrates the self-hosted boundary: client -> permission-controlled local
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-db.txt
+.\.venv\Scripts\python.exe gateway.py register-org Lab
 .\.venv\Scripts\python.exe gateway.py create-key Lab
+.\.venv\Scripts\python.exe gateway.py add-connection Inventory CSV sample-catalog.csv
+.\.venv\Scripts\python.exe gateway.py data-access Inventory (Read-Host "Key ID from create-key") view discover review
 .\.venv\Scripts\python.exe gateway.py serve
 ```
 
-Keep your generated bearer key private. Open http://127.0.0.1:8111 in the browser and paste it into the form. A synthetic prompt should yield a simulated completion. Use Ctrl+C to stop the server; restart with Start-CogniForge-Gateway.cmd after the initial setup. To run on Linux/macOS, substitute `.venv/bin/python`.
+These setup commands assume a new database. Skip registration if already configured. Open http://127.0.0.1:8111, select Connect data, enter the private bearer key and choose Inventory. See [connector setup and verification](docs/discovery.md). The simulator and blueprint are at /engineering. Use Ctrl+C to stop and Start-CogniForge-Gateway.cmd to restart.
 
 ## API adapter example (non-streaming)
 
@@ -55,7 +63,7 @@ The feature IDs refer to the original CogniForge 128-capability plan, documented
 
 | Module | Implemented scope | Not implemented |
 |---|---|---|
-| 02 Data connectivity & discovery | 009: local SQLite metadata connector; 012 schema introspection; 013 local catalog; 016 table/column drift and revision | PostgreSQL/MySQL/Mongo, PDF/API/cloud connectors, classification, semantic layer, full constraint relationships |
+| 02 Data connectivity & discovery | Scoped metadata adapters, private agent, searchable catalog, steward review, drift holds | Live remote verification, cloud buckets, MongoDB, PDF, full constraints, workflow scheduler |
 | 03 Loading & ingestion | 019 whitespace/Unicode normalization, 020 dedup, 021 bounded text validation, 022 overlapping word chunks, 023 source/version lineage, 024 manual idempotent refresh | OCR, general ETL, scheduled syncing/CDC |
 | 04 Embeddings & vectors | 025 fixed offline hash64-v1 vector configuration, 027 sequential indexing, 029 hybrid feature overlap/cosine, 031 vector version, 032 refresh/re-index on source replacement | No trained semantic model, no vector DB adapters, ANN, benchmarking, automatic migrations |
 | 05 Retrieval & knowledge | 033 deterministic lexical + hashed-vector ranking, 038 source grants checked before selecting content | No LLM rewrite, rerank model, text-to-SQL, GraphRAG or real model call |
@@ -113,3 +121,17 @@ The supplied baseline passes both cases. The candidate intentionally fails the k
 
 ### Open the evaluation report in a browser
 Use the two returned run IDs in `python eval_report.py BASELINE_RUN_ID CANDIDATE_RUN_ID --output report.html`. Double-click the resulting file for a local, static visual comparison and the dataset's recorded run history. No gateway key, browser storage, external scripts or server endpoint is needed for this operator-only export. The same deterministic gate applies; the report does not deploy anything.
+
+## Module 01 — register a local organization
+
+Use a fresh database per organization. From PowerShell in the repository run
+
+```powershell
+.venv\Scripts\python.exe gateway.py --db data/college.sqlite register-org "College Lab"
+.venv\Scripts\python.exe gateway.py --db data/college.sqlite create-key "Lab app"
+.venv\Scripts\python.exe gateway.py --db data/college.sqlite serve --port 8112
+```
+
+Open http://127.0.0.1:8112/engineering and paste the key into the key field. Choose **Check organization**, send a simulated request and check again. GET /api/organization returns the registered name, ID and count of logged runs for the calling key, including denials. Any active key can read this profile.
+
+Registration binds the entire database including existing records. It cannot be repeated. For another organization use a different database and port. Keep the same --db argument for every command targeting that organization. Operators must restrict filesystem access and separate service accounts for independent trust boundaries. Separate files alone do not isolate processes with shared OS permissions.
