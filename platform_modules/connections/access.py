@@ -8,6 +8,7 @@ from tkinter import ttk, messagebox
 
 from .registry import init
 from .management import audit
+from ..identity import store
 
 
 def grant(db, key_id, ref, enabled, action="manage"):
@@ -21,7 +22,7 @@ def grant(db, key_id, ref, enabled, action="manage"):
         else:
             db.execute("DELETE FROM connection_creators WHERE actor=?", (key_id,))
         return
-    if action not in ("manage","manage-ca","manage-host"):
+    if action not in ("manage","manage-ca","manage-host","curate","publish-knowledge"):
         raise ValueError("Unknown permission.")
     if not db.execute("""SELECT 1 FROM connections c JOIN permissions p ON p.ref=c.ref
             JOIN connection_credentials v ON v.ref=c.ref WHERE p.actor=? AND p.action='view'
@@ -48,15 +49,36 @@ def main():
         return
     with closing(sqlite3.connect(path)) as db:
         init(db)
-        keys = db.execute("SELECT key_id,label FROM app_keys WHERE active ORDER BY label").fetchall()
-        if not keys:
-            messagebox.showinfo("Connection Access","Create a gateway key first.")
-            return
+        store.init(db)
+        keys = db.execute("SELECT key_id,label FROM app_keys WHERE active AND key_id NOT IN (SELECT id FROM members) ORDER BY label").fetchall()
         def add(widget):
             widget.grid(sticky="ew",pady=5)
             return widget
         add(ttk.Label(panel,text="Connection Access",font=("Segoe UI",16,"bold")))
         add(ttk.Label(panel,text=str(path)))
+        if not db.execute("SELECT 1 FROM members WHERE owner AND password_hash IS NOT NULL").fetchone():
+            from tkinter import simpledialog
+            def owner_invite():
+                email = simpledialog.askstring("Owner invitation","Owner email address",parent=window)
+                if not email:
+                    return
+                try:
+                    with db:
+                        code = store.bootstrap(db,email)
+                except ValueError as exc:
+                    messagebox.showerror("Invitation failed",str(exc))
+                    return
+                prompt = tk.Toplevel(window)
+                prompt.title("One-time owner code")
+                ttk.Label(prompt,text="Use Join with invitation in CogniForge. Expires in 24 hours.",padding=12).pack()
+                field = ttk.Entry(prompt,width=56)
+                field.insert(0,code)
+                field.configure(state="readonly")
+                field.pack(padx=12,pady=12)
+            add(ttk.Button(panel,text="Invite organization owner",command=owner_invite))
+        if not keys:
+            window.mainloop()
+            return
         add(ttk.Label(panel,text="Account · key ID prefix"))
         account = add(ttk.Combobox(panel,state="readonly",width=55,
             values=[f"{label} · {key[:8]}" for key,label in keys]))
@@ -86,6 +108,9 @@ def main():
                 if kind == "PostgreSQL":
                     refs.append((ref,"manage-ca"))
                     options.append("Manage CA certificates · " + ref)
+                if kind != "AI":
+                    refs.extend([(ref,"curate"),(ref,"publish-knowledge")])
+                    options.extend(["Build and edit entity drafts · " + ref,"Approve and publish entities · " + ref])
             scope["values"] = options
             scope.current(0)
             refresh()

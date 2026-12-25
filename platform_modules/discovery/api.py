@@ -4,7 +4,7 @@ from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from ..connections import vault, diagnostics, certificates
+from ..connections import vault, diagnostics, certificates, models
 
 from .schema import compare, LABELS
 
@@ -47,6 +47,9 @@ def install(app, path, connect, actor, allowed):
         with connect(path) as db:
             db.execute("BEGIN IMMEDIATE")
             current = allowed(db, user, ref, right)
+            provider = current["kind"] == "AI"
+            if provider and action in ("approve","resolve"):
+                raise HTTPException(400,"Use Models to manage provider inventories.")
             if action == "discover" and (vault.credential(db, ref) != saved or certificates.current(db, ref) != ca):
                 raise HTTPException(409, "Credential changed. Results discarded.")
             state = json.loads(current["state"] or "{}")
@@ -59,10 +62,10 @@ def install(app, path, connect, actor, allowed):
                     rows = body.rows or []
                 try:
                     if not failure:
-                        state = compare(rows, state)
+                        state = models.snapshot(rows,state) if provider else compare(rows,state)
                 except ValueError as exc:
                     failure = diagnostics.report(current, "schema", exc)
-                if not failure and state["breaking"]:
+                if not failure and (state.get("breaking") or state.get("removed")):
                     db.execute("UPDATE dependent_plans SET paused=1 WHERE ref=?", (ref,))
                 if failure:
                     db.execute("INSERT OR REPLACE INTO discovery_issues VALUES(?,?)", (ref,json.dumps(failure)))
@@ -70,6 +73,8 @@ def install(app, path, connect, actor, allowed):
                 else:
                     db.execute("DELETE FROM discovery_issues WHERE ref=?", (ref,))
                     event = f"Discovered revision {state['revision']}"
+                    if provider:
+                        event = f"Inventory refreshed · {len(state['models'])} models"
             elif action == "approve":
                 field = state.get("fields", {}).get(body.field)
                 if not field or body.label not in LABELS:

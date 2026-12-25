@@ -1,4 +1,5 @@
 """Optional local Edge smoke check. Run python -m tests.browser_smoke with Playwright."""
+import json
 from playwright.sync_api import sync_playwright
 
 from tests.test_discovery import DiscoveryTest
@@ -6,6 +7,7 @@ from platform_modules.connections.tests.test_vault import example_ca
 from unittest.mock import patch
 from gateway import connect
 from platform_modules.connections.access import grant
+from platform_modules.identity.store import bootstrap
 
 
 def check():
@@ -20,10 +22,16 @@ def check():
         fixture.client.headers.pop("Authorization")
         with connect(fixture.path) as db:
             grant(db,fixture.actor,None,True)
+        with connect(fixture.path) as db:
+            invite = bootstrap(db,"owner@example.org")
+            state = dict(revision=1,seen=1,fields={str(i):dict(name=f"fake-{i}") for i in range(11)})
+            db.execute("""INSERT INTO connections VALUES('Sample models',(SELECT org_id FROM organization),
+              'AI','https://example.org/v1/models',NULL,0,?)""",(json.dumps(state),))
+            db.execute("INSERT INTO connection_credentials VALUES('Sample models',1,?)",(b'test',))
         with sync_playwright() as engine:
             browser = engine.chromium.launch(channel="msedge", headless=True)
             page = browser.new_page()
-            page.set_default_timeout(4000)
+            page.set_default_timeout(12000)
             errors = []
             page.on("pageerror", lambda exc: errors.append(str(exc)))
 
@@ -35,6 +43,7 @@ def check():
             page.route("**/*", serve)
             page.goto("http://testserver/")
             page.get_by_text("Connect data", exact=True).click()
+            page.get_by_text("Use a service key").click()
             page.locator("#key").fill("Bearer key (shown once): " + fixture.key + "PS C:\\Lab>")
             page.get_by_text("Continue", exact=True).click()
             page.get_by_text("Open Connections").click()
@@ -98,6 +107,47 @@ def check():
             page.get_by_text("Catalog", exact=True).click()
             page.get_by_role("searchbox").fill("contact")
             assert page.locator(".row").count() == 1
+            assert page.evaluate("document.body.scrollWidth <= innerWidth")
+            page.get_by_text("Sign out",exact=True).click()
+            page.get_by_text("Sign in",exact=True).click()
+            page.get_by_text("Join with invitation",exact=True).click()
+            page.locator("#email").fill("owner@example.org")
+            page.locator("#code").fill(invite)
+            page.locator("#pass").fill("Synthetic-password-for-test")
+            page.get_by_text("Activate account").click()
+            page.get_by_text("Team",exact=True).click()
+            page.get_by_text("Roles",exact=True).click()
+            page.get_by_text("New role").click()
+            page.locator("#roleName").fill("Curator")
+            page.get_by_text("Save role").click()
+            page.get_by_text("Curator",exact=True).wait_for()
+            page.locator("#close").click()
+            page.get_by_role("link",name="Knowledge",exact=True).click()
+            page.get_by_text("Build draft",exact=True).click()
+            page.locator(".fieldList input").first.check()
+            page.get_by_text("Preview plan").click()
+            page.get_by_text("Build local draft").click()
+            page.get_by_text("Inspect",exact=True).click()
+            page.locator("#editEntity").fill("Contacts")
+            page.get_by_text("Apply details",exact=True).click()
+            page.get_by_text("Save draft",exact=True).click()
+            page.get_by_text("Approve and publish").click()
+            page.get_by_text("published",exact=True).wait_for()
+            page.get_by_role("link",name="Data",exact=True).click()
+            page.get_by_text("11 models").wait_for()
+            page.get_by_text("Reviews (1)").wait_for()
+            page.get_by_text("View models",exact=True).click()
+            page.get_by_role("searchbox").fill("fake-10")
+            page.get_by_text("Configure",exact=True).click()
+            page.get_by_text("Save profile",exact=True).click()
+            with patch("platform_modules.connections.vault.unlock",return_value="test"), patch(
+                    "platform_modules.orchestration.providers.ChatCompletions.generate",
+                    return_value=("OK",{"total_tokens":5})) as provider:
+                page.get_by_text("Test inference",exact=True).click()
+                provider.assert_not_called()
+                page.get_by_text("Send one request",exact=True).click()
+                page.get_by_text("Model returned a text response.",exact=True).wait_for()
+                provider.assert_called_once()
             assert page.evaluate("document.body.scrollWidth <= innerWidth")
             assert not errors, errors
             browser.close()

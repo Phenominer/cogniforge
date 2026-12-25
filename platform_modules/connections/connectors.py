@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import httpx
+from . import models
 
 KINDS = ("SQLite", "CSV", "OpenAPI", "AI", "PostgreSQL", "MySQL")
 
@@ -141,7 +142,7 @@ def read(kind, location, token_env=None, *, token=None, test_only=False):
         return relational(kind, settings, test_only=test_only)
     data = remote(location, os.environ[token_env] if token_env else token)
     if kind == "AI":
-        return [["Models", model["id"], "model"] for model in data["data"]]
+        return models.rows(data)
     if kind == "OpenAPI" and "openapi" in data:
         return [["Endpoints", path, "GET"] for path, methods in data["paths"].items() if "get" in methods] + [
             [schema, name, str(prop.get("type", "reference"))]

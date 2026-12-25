@@ -9,6 +9,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from . import certificates, connectors, diagnostics, vault
+from . import policy
+from ..identity import store as identities
 
 
 class Reference(BaseModel):
@@ -29,6 +31,8 @@ class Settings(Reference):
 
 
 def creator(db, user):
+    if "create" in policy.global_rights(db,user):
+        return db.execute("SELECT org_id FROM organization").fetchone()
     return db.execute("""SELECT o.org_id FROM connection_creators c
         JOIN organization o ON c.org=o.org_id JOIN app_keys k ON k.key_id=c.actor
         WHERE k.active=1 AND c.actor=?""", (user,)).fetchone()
@@ -94,7 +98,9 @@ def install(app, path, connect, actor, allowed):
         user = actor(request)
         with connect(path) as db:
             label = db.execute("SELECT label FROM app_keys WHERE key_id=?", (user,)).fetchone()[0]
-            return JSONResponse({"label":label, "create":bool(creator(db,user))},
+            member = db.execute("SELECT owner FROM members WHERE id=?",(user,)).fetchone()
+            return JSONResponse({"label":label, "create":bool(creator(db,user)), "owner":bool(member and member[0]),
+                                 "administrator":identities.administrator(db,user)},
                                 headers={"Cache-Control":"no-store"})
 
     @app.post("/api/data/connections/save")
@@ -125,8 +131,17 @@ def install(app, path, connect, actor, allowed):
                 rights = ["view","discover","manage"]
                 if body.kind == "PostgreSQL":
                     rights.append("manage-ca")
-                db.executemany("INSERT INTO permissions VALUES(?,?,?)",
-                               [(body.ref,user,right) for right in rights])
+                if db.execute("SELECT 1 FROM members WHERE id=?", (user,)).fetchone():
+                    if not identities.administrator(db,user):
+                        import uuid
+                        role = uuid.uuid4().hex
+                        db.execute("INSERT INTO team_roles VALUES(?,?)",(role,f"Creator · {body.ref} · {role[:8]}"))
+                        db.execute("INSERT INTO assignments VALUES(?,?)",(user,role))
+                        db.executemany("INSERT INTO team_grants VALUES(?,?,?)",
+                                       [(role,body.ref,right) for right in rights])
+                else:
+                    db.executemany("INSERT INTO permissions VALUES(?,?,?)",
+                                   [(body.ref,user,right) for right in rights])
                 row = allowed(db, user, body.ref, "manage")
             try:
                 sealed = vault.protect(row, body.version + 1, secret)

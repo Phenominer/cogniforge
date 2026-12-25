@@ -59,6 +59,7 @@ function paintConnections() {
     stamp.textContent = s.test ? "Last test " + when(s.test.checked) + " · " + s.test.elapsed + " ms" :
       s.agent ? "Run the agent on its host" : s.protection === "Disabled" ? "Credential disabled" : "No current test result";
     actions.append(stamp);
+    if (s.kind === "AI") button(actions,"View models",() => openModels(s.ref),"secondary");
     if (s.test?.failure) button(actions,"View error",() => showIssue(s,true),"secondary warn");
     if (s.trust) button(actions,s.trust.pending ? "CA pending approval" : s.trust.fingerprint ? "Custom CA" :
       canTest(s) || s.rights.includes("manage-ca") ? "Upload CA certificate" : "CA details",() => certificateSettings(s),"secondary");

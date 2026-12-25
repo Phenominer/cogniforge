@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from urllib.parse import urlsplit
 from . import vault, diagnostics, certificates
 
-from . import management
+from . import management, policy, models
 
 
 def protection(row, saved):
@@ -39,10 +39,8 @@ def install(app, path, connect, identify):
         return key["key_id"]
 
     def allowed(db, user, ref, right):
-        row = db.execute("""SELECT c.* FROM connections c JOIN organization o ON o.org_id=c.org
-            JOIN permissions p ON p.ref=c.ref JOIN app_keys k ON k.key_id=p.actor
-            WHERE k.active=1 AND p.actor=? AND c.ref=? AND p.action=?""", (user, ref, right)).fetchone()
-        if not row:
+        row = db.execute("SELECT c.* FROM connections c JOIN organization o ON o.org_id=c.org WHERE c.ref=?", (ref,)).fetchone()
+        if not row or right not in policy.rights(db,user,row):
             raise HTTPException(403, "Access denied.")
         return row
 
@@ -51,8 +49,11 @@ def install(app, path, connect, identify):
         user = actor(request)
         with connect(path) as db:
             sources = []
-            for ref, in db.execute("SELECT ref FROM permissions WHERE actor=? AND action='view' ORDER BY ref", (user,)):
-                row = allowed(db, user, ref, "view")
+            for row in db.execute("SELECT c.* FROM connections c JOIN organization o ON c.org=o.org_id ORDER BY ref"):
+                ref = row["ref"]
+                rights = sorted(policy.rights(db,user,row))
+                if "view" not in rights:
+                    continue
                 credential = vault.credential(db, ref)
                 security, destination = protection(row, credential)
                 ca = certificates.current(db, ref)
@@ -63,18 +64,20 @@ def install(app, path, connect, identify):
                     if pending:
                         trust["pending"] = pending["fingerprint"]
                         trust["own_upload"] = pending["actor"] == user
-                rights = [r[0] for r in db.execute("SELECT action FROM permissions WHERE ref=? AND actor=?", (ref,user))]
                 events = [dict(r) for r in db.execute(
                     "SELECT at,event FROM discovery_events WHERE ref=? ORDER BY rowid DESC LIMIT 20", (ref,))]
                 plans = [dict(r) for r in db.execute("SELECT plan,paused FROM dependent_plans WHERE ref=?", (ref,))]
                 issue = db.execute("SELECT diagnosis FROM discovery_issues WHERE ref=?", (ref,)).fetchone()
+                state = json.loads(row["state"] or "{}")
+                if row["kind"]=="AI":
+                    state = models.summary(db,row,state,credential)
                 sources.append(dict(ref=ref, kind=row["kind"], agent=bool(row["agent"]), rights=rights,
                                     test=management.last_test(db, ref),
                                     version=credential["version"] if credential else None,
                                     endpoint=row["location"] if credential and "manage" in rights else None,
                                     issue=json.loads(issue[0]) if issue else None,
                                     protection=security, destination=destination, trust=trust,
-                                    events=events, plans=plans, **json.loads(row["state"] or "{}")))
+                                    events=events, plans=plans, **state))
         return JSONResponse(sources, headers={"Cache-Control":"no-store"})
 
     @app.post("/api/data/ca/{operation}")

@@ -2,7 +2,8 @@ import json
 import re
 from . import connectors, vault, certificates
 
-RIGHTS = ("view", "discover", "review", "publish", "manage-ca", "manage", "manage-host")
+RIGHTS = ("view", "discover", "review", "publish", "manage-ca", "manage", "manage-host",
+          "curate", "publish-knowledge")
 
 
 def init(db):

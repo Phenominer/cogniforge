@@ -17,6 +17,7 @@ async function request(path, payload) {
     body:payload ? JSON.stringify(payload) : undefined
   });
   if (response.status === 401) {
+    if (path === "team/login") throw Error((await response.json()).detail);
     if (organization) reset();
     else key = "";
     throw Error("Check your organization key and sign in again.");
@@ -60,7 +61,7 @@ function reset() {
   render();
 }
 
-function signIn(next) {
+function keySignIn(next) {
   modal("Open your workspace", '<p>Paste the bearer key shown by create-key. You can paste the whole Bearer key line.</p><label>Bearer key<input type="password" autocomplete="off" placeholder="cf-demo-…" id="key"></label><small>The organization ID and Key ID cannot sign you in.</small>');
   const input = $("#key");
   const submit = button(body, "Continue", async () => {
@@ -164,6 +165,12 @@ function row(title, detail, tag="", warn=false) {
 function list(query="") {
   content.querySelectorAll(".row").forEach(el => el.remove());
   for (const s of sources) {
+    if (s.kind === "AI" && tab === "Sources") {
+      const el = row(s.ref,providerSummary(s),s.protection);
+      button(el,"View models",() => openModels(s.ref),"secondary");
+      continue;
+    }
+    if (s.kind === "AI" && (tab === "Catalog" || tab === "Reviews")) continue;
     const steward = s.rights.includes("review");
     if (tab === "Sources") {
       const total = entries(s).length;
@@ -214,6 +221,8 @@ function list(query="") {
 }
 
 function render() {
+  $("#connect").hidden = false;
+  $("#team").hidden = !account.administrator;
   $("#notice").textContent = "";
   $("#account").textContent = organization ? "Sign out" : "Sign in";
   document.title = (connectionPage ? "Connections" : "Data") + " · CogniForge";
@@ -221,11 +230,21 @@ function render() {
   $("#connect").innerHTML = icon + (connectionPage ? "New connection" : "Connect data");
   $("#connect").onclick = connectionPage ? () => openSettings() : connect;
   for (const link of document.querySelectorAll("header a")) link.setAttribute("aria-current",String(link.pathname === location.pathname));
+  if (location.pathname === "/models") {
+    renderModels().catch(e => $("#notice").textContent = e.message);
+    return;
+  }
+  if (location.pathname === "/knowledge") {
+    document.title = "Knowledge · CogniForge";
+    $("h1").textContent = "Knowledge";
+    knowledgePage("Knowledge").catch(e => $("#notice").textContent = e.message);
+    return;
+  }
   if (connectionPage) return renderConnections();
   $("#context").textContent = organization || "Manage sources and explore their metadata.";
   $("nav").replaceChildren();
   for (const name of ["Sources","Catalog","Reviews","Access","Activity"]) {
-    const count = sources.reduce((n,s) => n + pending(s) + Number(Boolean(s.drift?.length)),0);
+    const count = sources.filter(s=>s.kind!=="AI").reduce((n,s) => n + pending(s) + Number(Boolean(s.drift?.length)),0);
     const item = button($("nav"),name === "Reviews" && count ? name + " (" + count + ")" : name,
       () => { tab = name; render(); });
     item.setAttribute("aria-current",String(tab === name));
@@ -247,7 +266,12 @@ function render() {
   button($(".tools"),"Refresh",refresh,"secondary");
   list();
 }
-$("#account").onclick = () => organization ? reset() : signIn();
+$("#team").onclick = () => teamPage().catch(e => $("#notice").textContent = e.message);
+$("#account").onclick = async () => {
+  if (!organization) return signIn();
+  try { if (key.startsWith("session-")) await request("team/logout",{}); }
+  finally { reset(); }
+};
 function navigate(toConnections, push=true) {
   connectionPage = toConnections;
   if (push) history.pushState({}, "", connectionPage ? "/connections" : "/");
@@ -256,6 +280,11 @@ function navigate(toConnections, push=true) {
 for (const link of document.querySelectorAll("header a")) link.onclick = event => {
   if (event.ctrlKey || event.metaKey) return;
   event.preventDefault();
+  if (link.pathname === "/knowledge" || link.pathname === "/models") {
+    history.pushState({}, "", link.pathname);
+    navigate(false,false);
+    return;
+  }
   navigate(link.pathname === "/connections");
 };
 window.onpopstate = () => { dialog.close(); navigate(location.pathname === "/connections",false); };

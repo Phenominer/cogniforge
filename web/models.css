@@ -1,0 +1,6 @@
+.modelStats{display:grid;grid-template-columns:1fr 2fr 1fr;padding:18px 24px;gap:15px;background:#f6f7ff;border-block:1px solid var(--border)}
+.modelStats div{display:grid;align-content:start;gap:4px}
+.modelStats b{font-size:17px;letter-spacing:-.3px}
+.modelList .row{padding-block:14px;border-top:1px solid var(--border)}
+.modelList p{font-size:13px}
+@media(max-width:650px){.modelStats{grid-template-columns:1fr;padding:16px;gap:10px}.modelStats b{font-size:15px}}

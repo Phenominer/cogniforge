@@ -1,5 +1,9 @@
 # CogniForge — Local AI Engineering Platform Prototype
 
+## Team and knowledge setup
+
+See the [workspace guide](docs/team-knowledge.md) for owner activation, custom roles, approved AI metadata and LangGraph entity drafts. Legacy service keys are still available via **Use a service key**.
+
 A standalone, local AI engineering platform prototype. This is a new experimental implementation, not a merge into any existing organization identity service or prior project checkout.
 
 The local gateway simulates inference. Explicitly configured remote discovery can contact database servers, AI model inventories and OpenAPI endpoints. This preview uses one organization per gateway database.

@@ -1,0 +1,22 @@
+dialog:has(.mapLayout){width:min(1200px,96vw)}
+#mapInfo{color:var(--muted);font-size:14px}
+.mapLayout{display:grid;grid-template-columns:22% minmax(0,1fr) 28%;height:55vh;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.directory,#inspector,.mapStage{padding:14px;overflow:auto}
+.directory{display:flex;flex-direction:column;gap:12px}
+#entityList{overflow:auto}
+#entityList button{width:100%;border:none;justify-content:flex-start;text-align:left;padding:9px;font-weight:500}
+#entityList [aria-current=true]{background:#eeefff;color:var(--accent);font-weight:700}
+#inspector{display:flex;flex-direction:column;gap:12px;font-size:14px}
+.mapStage{background:radial-gradient(#d6daee 1px,transparent 1px) 0 0/16px 16px,#f8f9ff;padding:24px}
+#focus{background:var(--accent);color:white;font-weight:600;padding:13px 17px;border-radius:10px;width:fit-content}
+#branches{margin-left:18px;border-left:2px solid #bdc4ec}
+.branch{display:flex;gap:9px;align-items:center;padding-top:12px}
+.branch:before{content:"";width:15px;flex:none;border-top:2px solid #bdc4ec}
+.branch small{max-width:35%}
+.branch span{background:white;border:1px solid var(--border);padding:6px 12px;border-radius:8px;font-size:14px}
+.branch button{color:var(--accent)}
+#mapActions{justify-content:flex-end}
+@media(max-width:800px){
+.mapLayout{grid-template-columns:minmax(0,1fr);height:auto;overflow:visible}
+.directory{max-height:185px}.mapStage{max-height:340px}
+}

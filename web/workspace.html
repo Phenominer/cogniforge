@@ -5,8 +5,14 @@
 <link rel="stylesheet" href="/assets/workspace.css">
 <link rel="stylesheet" href="/connection-assets/connections.css">
 <script defer src="/connection-assets/certificates.js"></script>
-<script defer src="/connection-assets/connections.js?v=host-2"></script>
-<script defer src="/assets/workspace.js?v=connections-1"></script>
+<script defer src="/connection-assets/connections.js?v=models-1"></script>
+<script defer src="/assets/team.js"></script>
+<link rel="stylesheet" href="/assets/entity-map.css">
+<script defer src="/assets/entity-map.js"></script>
+<link rel="stylesheet" href="/assets/models.css">
+<script defer src="/assets/models.js"></script>
+<script defer src="/assets/knowledge.js?v=models-1"></script>
+<script defer src="/assets/workspace.js?v=models-1"></script>
 </head><body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg">
 <symbol id="database" viewBox="0 0 24 24"><ellipse cx="10" cy="5" rx="8" ry="3"/><path d="M2 5v13q0 3 9 3M18 5v6M2 11q6 5 15 0M18 14v8m-4-4h8"/></symbol>
@@ -14,6 +20,9 @@
 <header><div class="wrap bar">
 <strong><svg viewBox="0 0 32 32" class="logo"><path d="M27 9 16 3 4 10v13l12 6 11-6M27 16l-11 6-6-3v-6l6-3 5 3"/></svg>CogniForge</strong>
 <a href="/">Data</a><a href="/connections">Connections</a>
+<a href="/models">Models</a>
+<a href="/knowledge">Knowledge</a>
+<button id="team" class="secondary" hidden>Team</button>
 <button class="secondary" id="account">Sign in</button>
 </div></header>
 <main class="wrap">
@@ -22,7 +31,7 @@
 <nav aria-label="Data workspace"></nav>
 <div id="notice" role="status"></div>
 <section id="content"></section>
-<footer><span>Model gateway · LOCAL SIMULATION</span><a href="/engineering" title="Master engineering blueprint">Engineering ↗</a></footer>
+<footer><span>Demo chat · LOCAL SIMULATION</span><a href="/engineering" title="Master engineering blueprint">Engineering ↗</a></footer>
 </main>
 <dialog><div class="bar"><h2></h2><button id="close" aria-label="Close" class="secondary">×</button></div><div id="body"></div><p id="error" role="alert"></p></dialog>
 </body></html>

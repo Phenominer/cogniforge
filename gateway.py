@@ -11,6 +11,9 @@ from contextlib import closing, contextmanager
 from pathlib import Path
 from typing import Literal
 import knowledge
+from platform_modules.identity import api as team_api, store as identities
+from platform_modules.connections import policy
+from platform_modules.orchestration import api as knowledge_api
 from platform_modules import discovery, connections
 from platform_modules.connections import api as connection_api, cli as connection_cli
 from fastapi.staticfiles import StaticFiles
@@ -56,6 +59,8 @@ def init_db(path):
         """)
         knowledge.init(db)
         connections.init(db)
+        identities.init(db)
+        knowledge_api.init(db)
         regression_store.init(db)
     if os.name != "nt":
         os.chmod(path, 0o600)
@@ -113,7 +118,7 @@ class BodyLimit:
     def __init__(self, app):
         self.app = app
     async def __call__(self, scope, receive, send):
-        if scope["type"] != "http" or (scope.get("path") != "/v1/chat/completions" and not scope.get("path","").startswith("/api/data/")):
+        if scope["type"] != "http" or (scope.get("path") != "/v1/chat/completions" and not scope.get("path","").startswith(("/api/data/","/api/team/","/api/knowledge/"))):
             return await self.app(scope, receive, send)
         body = bytearray()
         while True:
@@ -121,7 +126,10 @@ class BodyLimit:
             if event["type"] == "http.disconnect":
                 return
             body.extend(event.get("body", b""))
-            if len(body) > (4_000_000 if scope["path"] == "/api/data/publish" else MAX_BODY):
+            limit = 4_000_000 if scope["path"] == "/api/data/publish" else MAX_BODY
+            if scope["path"] in ("/api/knowledge/preview","/api/knowledge/build","/api/knowledge/edit"):
+                limit = 1_000_000
+            if len(body) > limit:
                 return await error(413,"request_too_large")(scope, receive, send)
             if not event.get("more_body", False):
                 break
@@ -153,6 +161,8 @@ def create_app(path):
             return None
         hashed=digest(header[7:])
         with connect(path) as db:
+            if header.startswith("Bearer session-"):
+                return identities.session(db,header[7:])
             key=db.execute("SELECT key_id,digest,model_allowed,active FROM app_keys WHERE digest=?", (hashed,)).fetchone()
         if key is None or not key["active"] or not hmac.compare_digest(key["digest"], hashed):
             return None
@@ -166,15 +176,19 @@ def create_app(path):
         return run_id
 
     access = connection_api.install(app, path, connect, identify)
+    team_api.install(app,path,connect,identify,policy.actions,policy.GLOBAL)
     discovery.install(app, path, connect, *access)
+    knowledge_api.install(app,path,connect,*access)
     app.mount("/connection-assets", StaticFiles(directory=ROOT/"platform_modules"/"connections"/"web"))
     app.mount("/assets", StaticFiles(directory=ROOT/"web"))
 
     @app.get("/connections",response_class=HTMLResponse)
+    @app.get("/knowledge",response_class=HTMLResponse)
+    @app.get("/models",response_class=HTMLResponse)
     @app.get("/engineering",response_class=HTMLResponse)
     @app.get("/",response_class=HTMLResponse)
     def ui(request: Request):
-        if request.url.path in ("/","/connections"):
+        if request.url.path in ("/","/connections","/knowledge","/models"):
             return HTMLResponse((ROOT/"web"/"workspace.html").read_text(encoding="utf-8"),
                 headers={"Cache-Control":"no-store","Content-Security-Policy":"default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"})
         page = "index.html"
