@@ -25,6 +25,10 @@ async function knowledgePage(view, openId) {
   const data = await request("knowledge");
   if (ticket !== knowledgeTicket || location.pathname !== "/knowledge" || !organization) return;
   const providers = sources.filter(s => s.kind === "AI");
+  databaseChat(data);
+  for (const source of sources.filter(s => ["PostgreSQL","MySQL"].includes(s.kind) && s.seen))
+    await graphSearchPanel(source,data,ticket);
+  if (ticket !== knowledgeTicket || location.pathname !== "/knowledge" || !organization) return;
   row("Knowledge graphs","Choose fields, connect entities and review your graph before publishing. AI is optional.");
   for (const s of sources.filter(s => s.kind !== "AI" && s.seen)) {
     const el = row(s.ref,entries(s).length + " fields · Revision " + s.revision);
@@ -53,7 +57,7 @@ async function knowledgePage(view, openId) {
         options.push([ai.ref,ai.ref + " · " + data.profiles[ai.ref].model]);
     const provider = !editing && choices(body,"Method",options);
     if (provider && resume) provider.value = resume;
-    body.append(editing ? "Only reviewed Public and Internal fields are eligible. Saving replaces the full list." :
+    body.append(editing ? "For external AI only. Local search uses your published graph and needs no allowlist. Saving replaces the full list." :
       "Select any discovered fields locally. External AI is limited to 100 approved fields.");
     const guidance = document.createElement("div");
     guidance.className = "aiGuide";

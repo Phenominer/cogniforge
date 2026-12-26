@@ -3,7 +3,7 @@ import re
 from . import connectors, vault, certificates
 
 RIGHTS = ("view", "discover", "review", "publish", "manage-ca", "manage", "manage-host",
-          "curate", "publish-knowledge")
+          "curate", "publish-knowledge", "query-data")
 
 
 def init(db):
@@ -92,5 +92,3 @@ def configure(db, args):
     db.execute("DELETE FROM permissions WHERE ref=? AND actor=?", (args.ref, args.key_id))
     db.executemany("INSERT INTO permissions VALUES(?,?,?)",
                    [(args.ref, args.key_id, right) for right in set(args.rights)])
-
-

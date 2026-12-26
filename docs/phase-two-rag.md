@@ -63,3 +63,55 @@ Record hardware, catalog size, sample counts and misses alongside results. Track
 Enable search for one source behind a feature flag. Review misses with a curator, then enable grounded answers separately. Expand only after the pilot gates pass. Disable generation first if answer quality drops. Disable search on authorization failures and preserve Phase One editing and publication throughout.
 
 **First implementation ticket** — Build the eligibility filter, stable entity identifiers, and synthetic test catalog. Verify the exact documents eligible for indexing before connecting any model.
+
+## First ticket implementation
+
+The private Python catalog in `platform_modules/orchestration/catalog.py` uses the latest publication per source as a complete replacement. A single legacy publication can be imported on initialization. With multiple legacy publications, publish a fresh graph to establish ordering. Entity names can change while field keys retain continuity. Splits and merges receive fresh IDs. Physical column renames that remove all matching keys lose continuity.
+
+Call `documents` inside a read transaction after resolving organization and source permissions. Supply the model's token counter including special tokens and its input limit. Oversized individual entries fail the export. Only the text property is intended for embedding. Local review hashes bind exact text to a build. Leave the reviewed set empty until an authorized curator has checked definitions and relation phrases. Mixed-classification entities omit entity definitions and links. This helper assumes published entity names are safe identifiers. Check names for sensitive content before enabling indexing.
+
+Run `python -m unittest tests.test_graph_catalog tests.test_identity_knowledge`. The synthetic budget uses character count to exercise grouping independently of model installation.
+
+## Running the local pilot
+
+Use one gateway process per SQLite file. With the project environment active, run the following once before starting the gateway.
+
+```powershell
+python -m pip install -r requirements.txt
+python -m platform_modules.orchestration.embedding
+python gateway.py serve
+```
+
+The installer verifies SHA-256 hashes for the tokenizer and ONNX weights from BAAI/bge-small-en-v1.5 revision `5c38ec7c405ec4b44b94cc5a9bb96e735b38267a`. Files live under ignored `data/bge`. Inference runs offline on CPU, with CLS pooling, 384 dimensions, L2 normalization, cosine distance and a query instruction. Format catalog1 targets 192 tokens per group with a hard ceiling of 512 including special tokens. An overlong individual entry fails the job visibly. Shorten it and republish.
+
+1. In Data, discover PostgreSQL or MySQL and classify fields. Publish a graph in Knowledge. Review entity names as well as definitions for sensitive information.
+2. A source viewer with **publish-knowledge** chooses **Enable search**. Only one source is active per organization database. Search stays off until enabled. The worker polls every two seconds.
+3. Choose **Review definitions**. Check the exact phrases safe to index, including relationship descriptions. Saving replaces the approved set for the current publication. Identical phrases on the same publication share approval. Every new publication starts with definitions and links withheld. Changed selected metadata requires a new publication.
+4. Search by name or English question. Results combine SQLite FTS5 and Qdrant ranks, group up to five entities and follow confirmed paths up to four hops. Local answers quote cited lines. Search never executes user SQL or reads live rows. Open the published graph from results when it is in the workspace's latest 30 builds.
+5. Inspect update time, lag, cumulative embeddings and failure type. **Retry indexing** resets backoff. **Disable search** blocks queries immediately. Wait for cleanup before enabling a different pilot. Phase One editing stays available.
+
+### Operations and rollback
+
+SQLite triggers advance a durable per-source generation in the same transaction as invalidation. The worker coalesces jobs, checks generation before work and before marking a snapshot ready, and reconciles every five minutes. Failures retry with exponential backoff up to five minutes. Metadata-only changes can update vector payloads without inference. Invalidation followed by cleanup can require a fresh backfill. A changed field grouping may require several new vectors.
+
+Protect the gateway database, its adjacent `.vectors` directory and backups with the same access restrictions. Stop the gateway before copying both. Qdrant runs embedded without a network listener. Collections use a digest of organization, source and model format. New model versions use separate collections and must pass size, distance and count checks before serving. Search pauses during a version change. Restore the previous package and verified model files to reconcile against the previous collection. Retire unused collections and backups under the organization's retention policy.
+
+### Optional provider path
+
+External answers are disabled by default. Keep them disabled until an independently authorized synthetic live smoke test passes. Use an isolated test organization for that test. The gateway environment switch is `COGNIFORGE_GRAPH_ANSWERS=1`. Remove it and restart to disable external requests. The pilot uses the configured chat adapter and model to select verbatim supporting lines. Every returned citation and quote must match supplied evidence. Invalid output or call failures fall back to retrieval.
+
+The caller needs source view and export-metadata plus provider view and inference. Every field of each included entity and link endpoint must be on the current AI allowlist. **Preview AI answer** shows the exact payload and destination. Review for sensitive content manually, as the question filter is heuristic. Approval permits one call within ten minutes. Usage counts are returned when supplied. Monetary costs depend on provider pricing and are not calculated. Questions and excerpts are not written to search logs.
+
+### Synthetic verification
+
+Run `python -m unittest discover` after installing model files. Optional Edge checks require Playwright and run with `python -m tests.graph_browser_smoke` and `python -m tests.browser_smoke`. Run `python -m tests.graph_benchmark` for 40 development questions and append `--final` for 20 reserved questions. The generated labels have not received independent curator review.
+
+Windows CPU, Intel64 Family 6 Model 140 Stepping 1, 16 entities, 32 fields, 40 vectors. Development results after the bridge-field fix were 48/48 required entities, 44/44 fields and 4/4 paths for each mode. The reserved set included four unanswerable questions. Retrieval timing excludes HTTP, generation and cold start.
+
+| Reserved set | Entities in top five | Fields | Complete paths | False strong matches on negatives | p95 |
+| --- | --- | --- | --- | --- | --- |
+| Keyword | 14/24 | 10/20 | 4/4 | 0/4 | 1.6 ms |
+| Vector | 23/24 | 18/20 | 4/4 | 0/4 | 11.4 ms |
+| Hybrid | 23/24 | 18/20 | 4/4 | 0/4 | 12.3 ms |
+
+Hybrid and vector misses were cases 3 and 12, “outstanding amount” and “intended recipients”. Keyword misses were 2–8 and 10–12. A separate 2,000-field synthetic run built 160 vectors in 13.2 seconds and returned the exact requested field in 23 ms. Reopening the test database reused all vectors. A single revised definition republished and reviewed before reconciliation required one new embedding. These measurements cover synthetic data only. Review real pilot misses, citations, access and freshness before wider rollout.

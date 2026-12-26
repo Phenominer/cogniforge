@@ -2,7 +2,11 @@
 
 ## Team and knowledge setup
 
+[Database chat](docs/phase-three-database-chat.md) adds live read-only analytics and conversational follow-ups in Knowledge. See the [LangGraph architecture](docs/intelligence-architecture.md) and [context management guide](docs/intelligence-context.md) for the workflow, permissions and model boundaries.
+
 See the [workspace guide](docs/team-knowledge.md) for owner activation, custom roles, approved AI metadata and LangGraph entity drafts. Legacy service keys are still available via **Use a service key**.
+
+For [local graph search and cited answers](docs/phase-two-rag.md#running-the-local-pilot), install the requirements and run `python -m platform_modules.orchestration.embedding` once with the project Python. In Knowledge, a publisher can enable one SQL source and review its definitions. External answers are disabled by default.
 
 A standalone, local AI engineering platform prototype. This is a new experimental implementation, not a merge into any existing organization identity service or prior project checkout.
 

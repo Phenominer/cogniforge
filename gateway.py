@@ -7,7 +7,10 @@ import secrets
 import sqlite3
 import time
 import uuid
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, asynccontextmanager
+from threading import Thread
+from platform_modules.orchestration import graph_index, graph_api
+from platform_modules.intelligence import api as intelligence
 from pathlib import Path
 from typing import Literal
 import knowledge
@@ -61,6 +64,7 @@ def init_db(path):
         connections.init(db)
         identities.init(db)
         knowledge_api.init(db)
+        graph_index.init(db)
         regression_store.init(db)
     if os.name != "nt":
         os.chmod(path, 0o600)
@@ -126,7 +130,8 @@ class BodyLimit:
             if event["type"] == "http.disconnect":
                 return
             body.extend(event.get("body", b""))
-            limit = 4_000_000 if scope["path"] == "/api/data/publish" else MAX_BODY
+            limit = 4_000_000 if scope["path"] == "/api/data/publish" else (
+                250_000 if scope["path"] == "/api/graph/review" else MAX_BODY)
             if scope["path"] in ("/api/knowledge/preview","/api/knowledge/build","/api/knowledge/edit","/api/data/approve-batch"):
                 limit = 1_000_000
             if len(body) > limit:
@@ -147,7 +152,22 @@ def error(status, code):
 
 def create_app(path):
     init_db(path)
-    app=FastAPI(title="CogniForge Gateway Preview",docs_url=None,redoc_url=None,openapi_url=None)
+    @asynccontextmanager
+    async def lifespan(app):
+        worker.stop.clear()
+        thread = Thread(target=worker.run, daemon=True)
+        thread.start()
+        try:
+            yield
+        finally:
+            worker.stop.set()
+            thread.join()
+            worker.close()
+
+    worker = graph_index.Worker(path, connect)
+    app=FastAPI(title="CogniForge Gateway Preview",docs_url=None,redoc_url=None,openapi_url=None,
+                lifespan=lifespan)
+    app.state.graph_worker = worker
     app.add_middleware(BodyLimit)
 
     @app.exception_handler(RequestValidationError)
@@ -179,6 +199,8 @@ def create_app(path):
     team_api.install(app,path,connect,identify,policy.actions,policy.GLOBAL)
     discovery.install(app, path, connect, *access)
     knowledge_api.install(app,path,connect,*access)
+    graph_api.install(app, worker, *access, knowledge_api.ADAPTERS)
+    intelligence.install(app, worker, *access)
     app.mount("/connection-assets", StaticFiles(directory=ROOT/"platform_modules"/"connections"/"web"))
     app.mount("/assets", StaticFiles(directory=ROOT/"web"))
 

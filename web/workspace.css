@@ -66,3 +66,27 @@ dialog:has(#reviewList){width:min(740px,95vw)}
 textarea{font:inherit;border:1px solid var(--border);border-radius:8px;padding:10px;resize:vertical;width:100%}
 #body pre{max-height:42vh;overflow:auto}
 @media(max-width:850px){header .bar{height:auto;padding:10px 0;flex-wrap:wrap}}
+.graphSearch {padding:20px;border:1px solid #96bdb8;border-radius:14px;margin-bottom:20px}
+.graphSearch h2 {margin:0}
+.graphActions {display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.graphActions input[type=search] {flex:1;min-width:min(260px,100%)}
+.graphSearch article {padding:14px 0;border-top:1px solid #96bdb8;margin-top:12px}
+.graphSearch article p {white-space:pre-wrap;overflow-wrap:anywhere}
+.databaseChat {background:white;padding:22px;border:1px solid var(--border);border-radius:16px;margin:16px 0 24px;box-shadow:0 4px 14px #17203708}
+.databaseChat h2 {margin:0 auto 0 0}
+.chatHead {display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+.chatHead label {flex:1;min-width:min(210px,100%);margin:0}
+.chatHead input {flex:1;min-width:min(260px,100%)}
+.chatHead button.secondary {font-size:13px;padding:8px 12px}
+.chatLog {max-height:55vh;overflow:auto;overflow-wrap:anywhere}
+.chatLog article {padding:16px;background:#f7f8fc;border-radius:12px;margin:0 0 14px}
+.chatReply {font-size:16px;color:var(--ink)}
+.chatTable {max-height:280px;overflow:auto}
+.chatTable table {width:100%;border-collapse:collapse}
+.chatTable td,.chatTable th {text-align:left;border-bottom:1px solid var(--border);padding:8px}
+.chatTable th {position:sticky;top:0;background:#eef0fe}
+.chatChart {padding:16px 0}
+.chatChart>div {display:grid;grid-template-columns:32% 1fr auto;align-items:center;gap:10px;margin:6px 0}
+.chatChart i {display:block;background:var(--accent);border-radius:4px;height:12px}
+.chatChart span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.chatLog pre {white-space:pre-wrap}

@@ -42,7 +42,7 @@ function button(parent, text, handler, style="") {
 }
 
 function modal(title, markup) {
-  $("h2").textContent = title;
+  dialog.querySelector("h2").textContent = title;
   $("#error").textContent = "";
   body.innerHTML = markup;
   if (!dialog.open) dialog.showModal();
@@ -172,7 +172,7 @@ function bulkReview(source) {
     const actions = body.querySelector(".switches");
     button(actions,"Back",() => {
       body.replaceChildren(...editor);
-      $("h2").textContent = "Bulk review · "+source.ref;
+      dialog.querySelector("h2").textContent = "Bulk review · "+source.ref;
       $("#error").textContent = "";
       update();
     },"secondary");

@@ -49,7 +49,7 @@ def remote(url, token):
         return result
 
 
-def relational(kind, settings, *, test_only=False, local_details=False):
+def relational(kind, settings, *, test_only=False, local_details=False, analytics=None):
     if not set(settings) <= {"host","port","user","password","database","dbname","sslrootcert","ssl_ca"}:
         raise ValueError("Unsupported database configuration option")
     if not all(settings.get(k) for k in ("host","user","password")):
@@ -89,6 +89,27 @@ def relational(kind, settings, *, test_only=False, local_details=False):
     with closing(connection), closing(connection.cursor()) as cursor:
         if test_only:
             return
+        if analytics is not None:
+            if kind == "MySQL":
+                cursor.execute("SET SESSION max_execution_time=5000")
+                cursor.execute("SET SESSION lock_wait_timeout=1")
+                cursor.execute("SET SESSION time_zone='+00:00'")
+                cursor.execute("START TRANSACTION READ ONLY")
+                try:
+                    return analytics(cursor)
+                finally:
+                    connection.rollback()
+            connection.autocommit = True
+            cursor.execute("START TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+            try:
+                cursor.execute("SET LOCAL statement_timeout = '5s'")
+                cursor.execute("SET LOCAL lock_timeout = '1s'")
+                cursor.execute("SET LOCAL idle_in_transaction_session_timeout = '10s'")
+                cursor.execute("SET LOCAL search_path = pg_catalog")
+                cursor.execute("SET LOCAL TIME ZONE 'UTC'")
+                return analytics(cursor)
+            finally:
+                cursor.execute("ROLLBACK")
         cursor.execute("START TRANSACTION READ ONLY")
         cursor.execute("SELECT table_schema, table_name, column_name, data_type, is_nullable "
                        "FROM information_schema.columns WHERE " + scope +

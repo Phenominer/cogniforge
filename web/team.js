@@ -74,6 +74,7 @@ async function teamPage(section="Members") {
       "manage":"Replace credentials","manage-host":"Change host and port","manage-ca":"Approve CA certificates",
       "review":"Approve classifications and resolve drift","discover":"Test and discover","curate":"Build entity drafts",
       "publish-knowledge":"Approve and publish entities","inference":"Use this model provider",
+      "query-data":"Run live read-only analytics",
       "configure-model":"Configure model and system instructions","authorize-export":"Approve AI field allowlist",
       "export-metadata":"Send approved fields to authorized providers"};
     for (const [ref,actions] of Object.entries(data.scope)) {

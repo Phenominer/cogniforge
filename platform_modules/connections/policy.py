@@ -6,6 +6,8 @@ GLOBAL = ("create",)
 
 def actions(kind, agent):
     rights = ["view"] if kind == "AI" else ["view","review"]
+    if kind in ("PostgreSQL","MySQL") and not agent:
+        rights.append("query-data")
     if not agent:
         rights.append("discover")
         if kind in ("PostgreSQL","MySQL","AI","OpenAPI"):
