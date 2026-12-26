@@ -127,7 +127,7 @@ class BodyLimit:
                 return
             body.extend(event.get("body", b""))
             limit = 4_000_000 if scope["path"] == "/api/data/publish" else MAX_BODY
-            if scope["path"] in ("/api/knowledge/preview","/api/knowledge/build","/api/knowledge/edit"):
+            if scope["path"] in ("/api/knowledge/preview","/api/knowledge/build","/api/knowledge/edit","/api/data/approve-batch"):
                 limit = 1_000_000
             if len(body) > limit:
                 return await error(413,"request_too_large")(scope, receive, send)

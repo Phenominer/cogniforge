@@ -143,6 +143,69 @@ function connect() {
   }
 }
 
+function bulkReview(source) {
+  const pendingFields = entries(source).filter(([,f]) => !f.label);
+  const counts = new Map(), tables = new Set();
+  for (const [,f] of pendingFields) {
+    counts.set(f.suggested,(counts.get(f.suggested) || 0)+1);
+    tables.add(f.group);
+  }
+  modal("Bulk review · " + source.ref,
+    '<p>Suggestions use column names only. Check for exceptions before approving. AI sharing requires separate approval.</p>' +
+    '<div class="reviewFilters"></div><input type="search" id="reviewQuery" placeholder="Find a table or column">' +
+    '<div class="switches" id="reviewTools"></div><small id="reviewCount"></small><div class="fieldList" id="reviewList"></div>');
+  const filters = $(".reviewFilters");
+  const label = choices(filters,"Suggested classification",Array.from(counts,([name,n]) => [name,name+" ("+n+")"]));
+  const table = choices(filters,"Table",[["","All tables"],...Array.from(tables).sort().map(t => [t,t])]);
+  const query = $("#reviewQuery"), list = $("#reviewList"), tools = $("#reviewTools");
+  const selected = new Set();
+  let visible = [];
+  const preview = button(body,"Preview approval",() => {
+    const ids = Array.from(selected), classification = label.value;
+    modal("Confirm bulk review","<p></p><div class='fieldList'></div><div class='switches'></div>");
+    body.querySelector("p").textContent = "Classify "+ids.length+" fields in "+source.ref+" as "+classification+"? This does not authorize AI sharing.";
+    for (const id of ids) {
+      const f = source.fields[id], line = document.createElement("div");
+      line.textContent = f.group+"."+f.name;
+      body.querySelector(".fieldList").append(line);
+    }
+    const actions = body.querySelector(".switches");
+    button(actions,"Back",() => {
+      body.replaceChildren(...editor);
+      $("h2").textContent = "Bulk review · "+source.ref;
+      $("#error").textContent = "";
+      update();
+    },"secondary");
+    button(actions,"Approve "+ids.length+" as "+classification,() =>
+      act(source,"approve-batch",{selected:ids,label:classification}));
+  });
+  const editor = Array.from(body.children);
+  function update() {
+    $("#reviewCount").textContent = selected.size+" selected · "+visible.length+" matching";
+    preview.disabled = !selected.size;
+  }
+  function renderFields() {
+    const q = query.value.trim().toLowerCase();
+    visible = pendingFields.filter(([,f]) => f.suggested === label.value &&
+      (!table.value || f.group === table.value) && (f.group+"."+f.name).toLowerCase().includes(q));
+    list.replaceChildren();
+    for (const [id,f] of visible) {
+      const line = document.createElement("div");
+      line.className = "reviewLine";
+      const box = checkOption(line,f.group+"."+f.name+" · "+f.type,selected.has(id));
+      box.onchange = () => { if (box.checked) selected.add(id); else selected.delete(id); update(); };
+      button(line,"Review",() => review(source,id,f),"secondary");
+      list.append(line);
+    }
+    if (!visible.length) list.append("No matches. Try another table or classification.");
+    update();
+  }
+  button(tools,"Select matching",() => { for (const [id] of visible) selected.add(id); renderFields(); },"secondary");
+  button(tools,"Clear selection",() => { selected.clear(); renderFields(); },"secondary");
+  label.onchange = table.onchange = query.oninput = () => { selected.clear(); renderFields(); };
+  renderFields();
+}
+
 function review(source, id, field) {
   modal("Review classification", '<p>' + escapeText(source.ref + " / " + field.group + " / " + field.name) +
     '</p><label>Classification<select id="label"><option>Public</option><option>Internal</option><option>Confidential</option><option>Restricted</option></select></label><label>Business meaning<input maxlength="120" id="meaning"></label>');
@@ -208,6 +271,11 @@ function list(query="") {
         modal("Resolve drift?", "<p>This clears the drift hold on all dependent plans for this source.</p>");
         button(body,"Confirm resolution",() => act(s,"resolve"));
       });
+    }
+    if (tab === "Reviews" && steward && pending(s)) {
+      const el = row(s.ref,pending(s)+" pending fields · Review by table and suggested classification");
+      button(el,"Bulk review",() => bulkReview(s));
+      if (pending(s) > 25) continue;
     }
     if (tab === "Catalog" || tab === "Reviews") for (const [id,f] of entries(s)) {
       if (tab === "Reviews" && f.label) continue;

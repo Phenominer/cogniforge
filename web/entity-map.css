@@ -16,6 +16,23 @@ dialog:has(.mapLayout){width:min(1200px,96vw)}
 .branch span{background:white;border:1px solid var(--border);padding:6px 12px;border-radius:8px;font-size:14px}
 .branch button{color:var(--accent)}
 #mapActions{justify-content:flex-end}
+#fieldTools:not(:empty){margin:14px 0;padding:12px;background:white;border:1px solid var(--border);border-radius:10px}
+#fieldTools .switches{margin-top:8px}
+#newEntity{flex:1 1 145px;min-width:0}
+.branch .choice{background:white;border:1px solid var(--border);border-radius:8px;padding:7px;cursor:pointer;margin:0}
+.branch .choice:has(:checked){border-color:var(--accent);background:#eeefff}
+#verbs button{padding:5px 9px;font-size:13px}
+.aiGuide:empty{display:none}
+.aiGuide:not(:empty),#network p{background:#eef0ff;color:#383b72;font-size:14px;padding:12px;border-radius:10px}
+.aiGuide button{margin:6px 6px 0 0;padding:7px}
+.fieldList label:has(:disabled){color:var(--muted)}
+#mapModes,#network h3{margin-bottom:14px}
+#network h3{margin-top:20px;font-size:15px}
+.graphEdge{display:grid;grid-template-columns:1fr 1.1fr 1fr;align-items:center;margin:18px 0}
+#network button{min-width:0;padding:10px;overflow-wrap:anywhere}
+#network [aria-current=true]{border-color:var(--accent);color:var(--accent);background:#eef0ff}
+.graphEdge span{text-align:center;color:#4a5385;font-size:13px;padding:0 6px 5px;border-bottom:2px solid #858bc9;position:relative}
+.graphEdge span:after{content:"";position:absolute;bottom:-5px;right:0;border:4px solid transparent;border-left:7px solid #858bc9;border-right:none}
 @media(max-width:800px){
 .mapLayout{grid-template-columns:minmax(0,1fr);height:auto;overflow:visible}
 .directory{max-height:185px}.mapStage{max-height:340px}

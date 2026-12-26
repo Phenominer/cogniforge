@@ -1,5 +1,6 @@
 """Build candidate entities. This graph never receives credentials or database tools."""
 import json
+import re
 from typing import TypedDict
 
 from langgraph.graph import StateGraph, START, END
@@ -57,12 +58,49 @@ def validate(state):
     return {"validated":proposal.model_dump()}
 
 
+def local_entities(fields, groups):
+    """Suggest same-schema references from selected column names only."""
+    def normalize(name):
+        return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name).casefold()
+
+    targets = {}
+    entities = []
+    for name, indices in groups.items():
+        entities.append(dict(name=name, fields=indices, links=[]))
+        schema, _, table = name.rpartition(".")
+        table = normalize(table)
+        aliases = {table}
+        if table.endswith("ies"):
+            aliases.add(table[:-3] + "y")
+        elif table.endswith("s") and not table.endswith("ss"):
+            aliases.add(table[:-1])
+        for i in indices:
+            key = normalize(fields[i]["name"])
+            for alias in aliases:
+                if key in ("id", alias + "_id"):
+                    targets.setdefault((schema, alias + "_id"), []).append((name, i))
+
+    for entity in entities:
+        schema = entity["name"].rpartition(".")[0]
+        for i in entity["fields"]:
+            column = fields[i]["name"]
+            matches = targets.get((schema, normalize(column)), [])
+            if len(matches) != 1:
+                continue
+            target, key = matches[0]
+            relation = f"references via {column} → {fields[key]['name']}"
+            if target != entity["name"] and len(relation) <= 100:
+                entity["links"].append(dict(target=target, relation=relation))
+                if len(entity["links"]) == 32:
+                    break
+    return entities
+
+
 def build(fields, provider=None):
     def propose(state):
         if provider is not None:
             return {"proposal":json.loads(provider())}
-        return {"proposal":{"entities":[{"name":name,"fields":indices}
-                                        for name,indices in state["groups"].items()]}}
+        return {"proposal":{"entities":local_entities(fields, state["groups"])}}
     graph = StateGraph(State)
     graph.add_sequence([group,propose,validate])
     graph.add_edge(START,"group")

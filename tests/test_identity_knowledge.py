@@ -10,6 +10,19 @@ from platform_modules.identity import store
 from platform_modules.orchestration.providers import ADAPTERS
 
 
+class LocalRelationships(unittest.TestCase):
+    def test_selected_keys_only(self):
+        from platform_modules.orchestration.entities import build
+        fields = [dict(group="public.account_appeals", name="account_id"),
+                  dict(group="public.accounts", name="id"),
+                  dict(group="other.accounts", name="id")]
+        def links(rows):
+            return build(rows)["entities"][0]["links"]
+        self.assertEqual(links(fields), [dict(target="public.accounts", relation="references via account_id → id")])
+        self.assertFalse(links(fields[::2]))
+        self.assertFalse(links(fields + [dict(group="public.account", name="id")]))
+
+
 class Workspace(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()

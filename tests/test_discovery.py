@@ -44,8 +44,27 @@ class DiscoveryTest(unittest.TestCase):
         self.assertNotIn(str(self.file), str(self.source()))
         self.assertEqual(self.run_action("discover").status_code, 403)
         self.assertEqual(self.run_action("approve").status_code, 403)
+        self.assertEqual(self.run_action("approve-batch").status_code, 403)
         gateway.revoke_key(self.path, self.actor)
         self.assertEqual(self.client.get("/api/data").status_code, 401)
+
+    def test_bulk_review(self):
+        self.configure("data-access", "Sales", self.actor, "view", "discover", "review")
+        rows = [("public.transaction_history", f"field_{i}", "text") for i in range(950)]
+        rows.append(("public.transaction_history", "password", "text"))
+        with patch("platform_modules.connections.vault.discover", return_value=rows):
+            self.assertEqual(self.run_action("discover").status_code, 200)
+        ids = list(self.source()["fields"])
+        def submit(selection, revision=1):
+            return self.run_action("approve-batch", revision, selected=selection, label="Internal").status_code
+        self.assertEqual(submit(ids), 409)
+        self.assertEqual(submit(ids[:-1], 0), 409)
+        self.assertEqual(submit(ids[:-2]), 200)
+        self.assertEqual(submit([ids[-2], ids[0]]), 409)
+        fields = self.source()["fields"]
+        self.assertEqual(sum(f["label"] == "Internal" for f in fields.values()), 949)
+        self.assertIsNone(fields[ids[-2]]["label"])
+        self.assertIsNone(fields[ids[-1]]["label"])
 
     def test_drift_and_steward(self):
         self.configure("data-access", "Sales", self.actor, "view", "discover", "review")

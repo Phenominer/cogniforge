@@ -15,6 +15,7 @@ class Action(BaseModel):
     kind: str = ""
     revision: int = 0
     field: str = ""
+    selected: list[str] = Field(default_factory=list, max_length=2000)
     label: str = ""
     meaning: str = Field(default="", max_length=120)
     rows: list[tuple[str, str, str]] | None = None
@@ -24,7 +25,8 @@ def install(app, path, connect, actor, allowed):
     @app.post("/api/data/{action}")
     def execute(action: str, body: Action, request: Request):
         user = actor(request)
-        right = {"discover":"discover", "publish":"publish", "approve":"review", "resolve":"review"}.get(action)
+        right = {"discover":"discover", "publish":"publish", "approve":"review",
+                 "approve-batch":"review", "resolve":"review"}.get(action)
         if not right:
             raise HTTPException(404)
         ref = body.ref
@@ -48,7 +50,7 @@ def install(app, path, connect, actor, allowed):
             db.execute("BEGIN IMMEDIATE")
             current = allowed(db, user, ref, right)
             provider = current["kind"] == "AI"
-            if provider and action in ("approve","resolve"):
+            if provider and right == "review":
                 raise HTTPException(400,"Use Models to manage provider inventories.")
             if action == "discover" and (vault.credential(db, ref) != saved or certificates.current(db, ref) != ca):
                 raise HTTPException(409, "Credential changed. Results discarded.")
@@ -75,6 +77,16 @@ def install(app, path, connect, actor, allowed):
                     event = f"Discovered revision {state['revision']}"
                     if provider:
                         event = f"Inventory refreshed · {len(state['models'])} models"
+            elif action == "approve-batch":
+                ids = body.selected
+                if not ids or len(set(ids)) != len(ids) or body.label not in LABELS:
+                    raise HTTPException(400, "Select distinct pending fields and a classification.")
+                fields = state.get("fields", {})
+                if any(i not in fields or fields[i]["label"] or fields[i]["suggested"] != body.label for i in ids):
+                    raise HTTPException(409, "Selection changed or suggestions differ. Refresh and review again.")
+                for i in ids:
+                    fields[i]["label"] = body.label
+                event = f"Approved {len(ids)} suggested classifications · {body.label}"
             elif action == "approve":
                 field = state.get("fields", {}).get(body.field)
                 if not field or body.label not in LABELS:
